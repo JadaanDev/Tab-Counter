@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tab Counter</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header"><span class="header-icon" aria-hidden="true">■</span><span class="header-title">TAB COUNTER</span></header>
+    <section class="live-section" aria-label="Current tab counts">
+      <div class="count-wrapper"><div class="count-label">OPEN NOW</div><div class="count-display" id="currentCount">—</div><div class="count-sub" id="tabWord">tabs</div><div class="window-count" id="windowCount">Current window: —</div></div>
+      <div class="peak-badge"><span class="peak-label">SESSION HIGH</span><span class="peak-value" id="sessionPeak">—</span></div>
+    </section>
+    <p class="session-note">A session starts when your browser starts.</p>
+    <div class="divider"><span>BROWSER SESSIONS</span></div>
+    <section class="history-section" aria-label="Browser session history"><div id="historyList" class="history-list"></div></section>
+    <section class="trend-section" aria-label="Recent daily peaks"><h2>PEAKS BY SESSION START DAY</h2><div id="trend" class="trend"></div></section>
+    <form id="settingsForm" class="settings"><label for="threshold">Warning at <span>(0 = off)</span></label><div><input id="threshold" type="number" min="0" max="9999" step="1" value="0" /><button type="submit">Save</button></div><p>Badge changes color when you reach this count.</p></form>
+    <footer class="footer"><button class="clear-btn" id="clearBtn" type="button">Clear past sessions</button><button class="clear-btn" id="undoBtn" type="button" hidden>Undo clear</button><div id="status" role="status" aria-live="polite"></div></footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
+
