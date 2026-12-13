@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tab Counter — Analytics</title>
+  <link rel="stylesheet" href="analytics.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="" width="28" height="28" class="brand-icon" />
+        <div>
+          <h1>Tab Counter Analytics</h1>
+          <p class="subtitle">Live browser tab breakdown, domain insights & session history</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="newtab.html" class="btn">⌘ New Tab Workspace</a>
+        <button id="themeBtn" class="btn icon-btn" type="button" title="Toggle theme">◐</button>
+        <button id="exportJsonBtn" class="btn" type="button">Export JSON</button>
+        <button id="exportCsvBtn" class="btn" type="button">Export CSV</button>
+        <button id="clearBtn" class="btn danger" type="button">Clear Past Sessions</button>
+        <button id="undoBtn" class="btn primary" type="button" hidden>Undo Clear</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden></div>
+
+    <section class="kpi-grid" aria-label="Key metrics">
+      <article class="kpi-card" id="openNowCard">
+        <span class="kpi-label">OPEN TABS NOW</span>
+        <strong class="kpi-value" id="kpiOpen">—</strong>
+        <span class="kpi-meta" id="kpiThreshold">Threshold: Off</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">OPEN WINDOWS</span>
+        <strong class="kpi-value" id="kpiWindows">—</strong>
+        <span class="kpi-meta" id="kpiPinned">— pinned tabs</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">SESSION PEAK</span>
+        <strong class="kpi-value pink" id="kpiSessionPeak">—</strong>
+        <span class="kpi-meta" id="kpiSessionStart">Current session</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">ALL-TIME PEAK</span>
+        <strong class="kpi-value accent" id="kpiAllTimePeak">—</strong>
+        <span class="kpi-meta" id="kpiTotalSessions">— sessions tracked</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">AVG SESSION PEAK</span>
+        <strong class="kpi-value" id="kpiAvgPeak">—</strong>
+        <span class="kpi-meta" id="kpiUniqueDomains">— active domains</span>
+      </article>
+    </section>
+
+    <section class="main-grid">
+      <article class="panel span-2">
+        <div class="panel-head">
+          <h2>14-Day Daily Peak Trend</h2>
+          <span class="panel-meta" id="trendMeta">Highest peak per session start day</span>
+        </div>
+        <div id="dailyChart" class="daily-chart"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Top Open Domains</h2>
+          <span class="panel-meta" id="domainMeta">Right now</span>
+        </div>
+        <div id="domainsList" class="bar-list"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Open Windows</h2>
+          <span class="panel-meta" id="windowMeta">Click to focus</span>
+        </div>
+        <div id="windowsList" class="windows-list"></div>
+      </article>
+
+      <article class="panel span-2">
+        <div class="panel-head">
+          <h2>Session History</h2>
+          <span class="panel-meta">Up to 30 most recent browser sessions</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Session Start</th>
+                <th>Time</th>
+                <th>Duration</th>
+                <th>Windows</th>
+                <th>Last Seen</th>
+                <th>Peak</th>
+                <th class="col-bar">Relative Peak</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </div>
+  <script src="analytics.js"></script>
+</body>
+</html>

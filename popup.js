@@ -1,81 +1,311 @@
 const STORAGE_KEY = "tabCounterHistory";
 const SETTINGS_KEY = "tabCounterSettings";
+const UNDO_KEY = "tabCounterUndo";
+const THEME_ORDER = ["system", "dark", "light"];
+
 let renderVersion = 0;
+let feedbackTimer = null;
 const $ = id => document.getElementById(id);
 
 function formatDate(ts) {
-  const date = new Date(ts), now = new Date(), yesterday = new Date(now);
+  const date = new Date(ts);
+  const now = new Date();
+  const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   if (date.toDateString() === now.toDateString()) return "Today";
   if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
-function formatTime(ts) { return new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+
+function formatShortDay(ts) {
+  const date = new Date(ts);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return "Today";
+  return date.toLocaleDateString(undefined, { weekday: "short" });
+}
+
+function formatTime(ts) {
+  return new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+function formatDuration(startTs, endTs) {
+  if (!endTs || endTs <= startTs) return "";
+  const mins = Math.round((endTs - startTs) / 60000);
+  if (mins < 1) return "<1m";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem ? `${hrs}h ${rem}m` : `${hrs}h`;
+}
+
+function applyTheme(theme = "system") {
+  document.documentElement.dataset.theme = theme;
+  const labels = { system: "◐", dark: "☾", light: "☀" };
+  $("themeBtn").textContent = labels[theme] || "◐";
+  $("themeBtn").title = `Theme: ${theme} (click to switch)`;
+}
+
+function showInlineFeedback(text, isError = false) {
+  clearTimeout(feedbackTimer);
+  const el = $("saveFeedback");
+  el.textContent = text;
+  el.classList.toggle("is-error", isError);
+  feedbackTimer = setTimeout(() => {
+    el.textContent = "";
+    el.classList.remove("is-error");
+  }, 2400);
+}
+
+function renderTrend(history) {
+  const trend = $("trend");
+  trend.replaceChildren();
+  const days = new Map();
+
+  for (const entry of history) {
+    const key = new Date(entry.sessionStart).toDateString();
+    if (!days.has(key)) {
+      days.set(key, { timestamp: entry.sessionStart, peak: entry.peakCount || 0 });
+    } else {
+      days.get(key).peak = Math.max(days.get(key).peak, entry.peakCount || 0);
+    }
+  }
+
+  const recent = [...days.values()].slice(0, 7).reverse();
+  if (!recent.length) {
+    const empty = document.createElement("div");
+    empty.className = "trend-empty";
+    empty.textContent = "No session data yet.";
+    trend.append(empty);
+    $("weekPeakHint").textContent = "";
+    return;
+  }
+
+  const maxPeak = Math.max(...recent.map(d => d.peak), 1);
+  $("weekPeakHint").textContent = `Peak: ${maxPeak}`;
+
+  for (const day of recent) {
+    const col = document.createElement("div");
+    col.className = `trend-bar-col${day.peak === maxPeak ? " is-max" : ""}`;
+    col.title = `${formatDate(day.timestamp)}: ${day.peak} tabs`;
+
+    const val = document.createElement("span");
+    val.className = "trend-bar-val";
+    val.textContent = day.peak;
+
+    const track = document.createElement("div");
+    track.className = "trend-bar-track";
+
+    const fill = document.createElement("div");
+    fill.className = "trend-bar-fill";
+    fill.style.height = `${Math.max(10, Math.round((day.peak / maxPeak) * 100))}%`;
+    track.append(fill);
+
+    const label = document.createElement("span");
+    label.className = "trend-bar-day";
+    label.textContent = formatShortDay(day.timestamp);
+
+    col.append(val, track, label);
+    trend.append(col);
+  }
+}
+
+function updateThresholdUI(count, threshold) {
+  const isWarning = threshold > 0 && count >= threshold;
+  $("liveSection").classList.toggle("is-warning", isWarning);
+  $("warningPill").hidden = !isWarning;
+
+  const meter = $("thresholdMeter");
+  if (threshold > 0) {
+    meter.hidden = false;
+    const pct = Math.min(100, Math.round((count / threshold) * 100));
+    $("meterFill").style.width = `${pct}%`;
+    $("meterLabel").textContent = `${count} / ${threshold} limit`;
+  } else {
+    meter.hidden = true;
+  }
+
+  for (const chip of document.querySelectorAll(".chip")) {
+    chip.classList.toggle("active", Number(chip.dataset.preset) === threshold);
+  }
+}
 
 async function render() {
   const version = ++renderVersion;
   try {
     const [tabs, windowTabs, data] = await Promise.all([
-      chrome.tabs.query({}), chrome.tabs.query({ currentWindow: true }), chrome.storage.local.get([STORAGE_KEY, SETTINGS_KEY])
+      chrome.tabs.query({}),
+      chrome.tabs.query({ currentWindow: true }),
+      chrome.storage.local.get([STORAGE_KEY, SETTINGS_KEY, UNDO_KEY])
     ]);
     if (version !== renderVersion) return;
-    const count = tabs.length, history = data[STORAGE_KEY] || [];
+
+    const count = tabs.length;
+    const windowTotal = new Set(tabs.map(t => t.windowId)).size || 1;
+    const history = Array.isArray(data[STORAGE_KEY]) ? data[STORAGE_KEY] : [];
+    const settings = data[SETTINGS_KEY] || {};
+    const threshold = Number(settings.warningThreshold) || 0;
+    const undoAvailable = Array.isArray(data[UNDO_KEY]) && data[UNDO_KEY].length > 0;
+
+    applyTheme(settings.theme || "system");
+
     $("currentCount").textContent = count;
     $("tabWord").textContent = count === 1 ? "tab" : "tabs";
-    $("windowCount").textContent = `Current window: ${windowTabs.length}`;
-    $("sessionPeak").textContent = history.length ? Math.max(count, history[0].peakCount) : count;
-    if (document.activeElement !== $("threshold")) $("threshold").value = data[SETTINGS_KEY]?.warningThreshold || 0;
+    $("windowCount").textContent = `This window: ${windowTabs.length} · ${windowTotal} window${windowTotal === 1 ? "" : "s"}`;
+
+    const sessionPeak = history.length ? Math.max(count, history[0].peakCount || 0) : count;
+    const allTimePeak = history.reduce((max, entry) => Math.max(max, entry.peakCount || 0), sessionPeak);
+    $("sessionPeak").textContent = sessionPeak;
+    $("allTimePeak").textContent = allTimePeak;
+
+    updateThresholdUI(count, threshold);
+    if (document.activeElement !== $("threshold")) {
+      $("threshold").value = threshold;
+    }
+
+    renderTrend(history);
+
     const list = $("historyList");
     list.replaceChildren();
     if (!history.length) {
-      const empty = document.createElement("div"); empty.className = "history-empty"; empty.textContent = "No sessions yet — start browsing!"; list.append(empty);
+      const empty = document.createElement("div");
+      empty.className = "history-empty";
+      empty.textContent = "No sessions yet — start browsing!";
+      list.append(empty);
     }
+
     history.forEach((entry, i) => {
-      const row = document.createElement("div"); row.className = `history-entry${i === 0 ? " current" : ""}`;
-      const date = document.createElement("div"); date.className = "he-date"; date.textContent = `${formatDate(entry.sessionStart)}${i === 0 ? " · CURRENT" : ""}`;
-      const time = document.createElement("div"); time.className = "he-time"; time.textContent = `Started ${formatTime(entry.sessionStart)} · ${entry.currentCount} tabs last seen`;
-      const peak = document.createElement("div"); peak.className = "he-peak-wrap";
-      const number = document.createElement("div"); number.className = "he-peak-num"; number.textContent = entry.peakCount;
-      const label = document.createElement("div"); label.className = "he-peak-label"; label.textContent = "PEAK";
-      peak.append(number, label); row.append(date, time, peak); list.append(row);
+      const row = document.createElement("div");
+      row.className = `history-entry${i === 0 ? " current" : ""}`;
+      if (i === 0) row.setAttribute("aria-current", "true");
+
+      const date = document.createElement("div");
+      date.className = "he-date";
+      date.textContent = `${formatDate(entry.sessionStart)}${i === 0 ? " · Current" : ""}`;
+
+      const duration = formatDuration(entry.sessionStart, entry.lastUpdated);
+      const time = document.createElement("div");
+      time.className = "he-time";
+      time.textContent = `Started ${formatTime(entry.sessionStart)}${duration ? ` · ${duration}` : ""} · ${entry.currentCount} tabs`;
+
+      const peak = document.createElement("div");
+      peak.className = "he-peak-wrap";
+      const number = document.createElement("div");
+      number.className = "he-peak-num";
+      number.textContent = entry.peakCount;
+      const label = document.createElement("div");
+      label.className = "he-peak-label";
+      label.textContent = "PEAK";
+      peak.append(number, label);
+
+      row.append(date, time, peak);
+      list.append(row);
     });
-    const days = new Map();
-    for (const entry of history) {
-      const key = new Date(entry.sessionStart).toDateString();
-      if (!days.has(key)) days.set(key, { timestamp: entry.sessionStart, peak: entry.peakCount });
-      else days.get(key).peak = Math.max(days.get(key).peak, entry.peakCount);
-    }
-    const trend = $("trend"); trend.replaceChildren();
-    if (!days.size) trend.textContent = "No session data yet.";
-    for (const day of [...days.values()].slice(0, 7)) {
-      const item = document.createElement("div"); item.className = "trend-item";
-      const label = document.createElement("span"); label.textContent = formatDate(day.timestamp);
-      const value = document.createElement("strong"); value.textContent = day.peak;
-      item.append(label, value); trend.append(item);
-    }
+
     $("clearBtn").disabled = history.length < 2;
-  } catch (error) { $("status").textContent = `Could not load counts: ${error.message}`; }
+    $("undoBtn").hidden = !undoAvailable;
+  } catch (error) {
+    $("status").textContent = `Could not load counts: ${error.message}`;
+  }
 }
+
 async function send(message) {
   const response = await chrome.runtime.sendMessage(message);
   if (response?.error) throw new Error(response.error);
   return response;
 }
+
+async function saveThreshold(value) {
+  const threshold = Number(value);
+  await send({ type: "setThreshold", threshold });
+  $("threshold").value = threshold;
+  showInlineFeedback("Saved");
+  await render();
+}
+
+$("openAnalyticsBtn").addEventListener("click", async () => {
+  try {
+    await send({ type: "openAnalytics" });
+  } catch (error) {
+    $("status").textContent = `Could not open analytics: ${error.message}`;
+  }
+});
+
+$("openNewTabBtn").addEventListener("click", async () => {
+  try {
+    await send({ type: "openNewTab" });
+  } catch (error) {
+    $("status").textContent = `Could not open new tab page: ${error.message}`;
+  }
+});
+
+$("themeBtn").addEventListener("click", async () => {
+  const current = document.documentElement.dataset.theme || "system";
+  const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+  try {
+    await send({ type: "setTheme", theme: next });
+    applyTheme(next);
+  } catch (error) {
+    $("status").textContent = `Could not switch theme: ${error.message}`;
+  }
+});
+
 $("clearBtn").addEventListener("click", async () => {
-  try { const result = await send({ type: "clearHistory" }); $("undoBtn").hidden = !result.canUndo; $("status").textContent = "Past sessions cleared."; await render(); }
-  catch (error) { $("status").textContent = `Could not clear history: ${error.message}`; }
+  try {
+    const result = await send({ type: "clearHistory" });
+    $("undoBtn").hidden = !result.canUndo;
+    $("status").textContent = "Past sessions cleared.";
+    await render();
+  } catch (error) {
+    $("status").textContent = `Could not clear history: ${error.message}`;
+  }
 });
+
 $("undoBtn").addEventListener("click", async () => {
-  try { const result = await send({ type: "undoClear" }); $("undoBtn").hidden = true; $("status").textContent = result.restored ? "Past sessions restored." : "Undo expired; past sessions could not be restored."; await render(); }
-  catch (error) { $("status").textContent = `Could not restore history: ${error.message}`; }
+  try {
+    const result = await send({ type: "undoClear" });
+    $("undoBtn").hidden = true;
+    $("status").textContent = result.restored
+      ? "Past sessions restored."
+      : "No cleared sessions available to restore.";
+    await render();
+  } catch (error) {
+    $("status").textContent = `Could not restore history: ${error.message}`;
+  }
 });
+
 $("settingsForm").addEventListener("submit", async event => {
   event.preventDefault();
   if (!$("threshold").reportValidity()) return;
-  try { await send({ type: "setThreshold", threshold: Number($("threshold").value) }); $("status").textContent = "Warning setting saved."; }
-  catch (error) { $("status").textContent = `Could not save setting: ${error.message}`; }
+  try {
+    await saveThreshold($("threshold").value);
+  } catch (error) {
+    showInlineFeedback(error.message, true);
+  }
 });
-chrome.storage.onChanged.addListener((changes, area) => { if (area === "local" && (changes[STORAGE_KEY] || changes[SETTINGS_KEY])) render(); });
-for (const event of [chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.onAttached, chrome.tabs.onDetached]) event.addListener(render);
-render();
 
+for (const chip of document.querySelectorAll(".chip")) {
+  chip.addEventListener("click", async () => {
+    try {
+      await saveThreshold(chip.dataset.preset);
+    } catch (error) {
+      showInlineFeedback(error.message, true);
+    }
+  });
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes[STORAGE_KEY] || changes[SETTINGS_KEY] || changes[UNDO_KEY])) {
+    render();
+  }
+});
+
+for (const event of [
+  chrome.tabs.onCreated,
+  chrome.tabs.onRemoved,
+  chrome.tabs.onAttached,
+  chrome.tabs.onDetached
+]) {
+  event.addListener(render);
+}
+
+render();

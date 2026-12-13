@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Tab — Tab Counter Workspace</title>
+  <link rel="stylesheet" href="newtab.css" />
+</head>
+<body class="has-grid">
+  <div class="workspace">
+    <header class="ws-header">
+      <div class="ws-left">
+        <div class="clock-block">
+          <div id="clock" class="clock">--:--</div>
+          <div id="dateLabel" class="date-label">—</div>
+        </div>
+        <div class="live-pills" id="widgetStats">
+          <div class="pill">
+            <span class="pill-label">OPEN</span>
+            <strong id="wsOpenCount">—</strong>
+          </div>
+          <div class="pill">
+            <span class="pill-label">WINDOWS</span>
+            <strong id="wsWinCount">—</strong>
+          </div>
+          <div class="pill accent">
+            <span class="pill-label">PEAK</span>
+            <strong id="wsPeakCount">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="ws-actions">
+        <a href="analytics.html" class="btn primary">↗ Analytics</a>
+        <button id="customizeBtn" class="btn" type="button">⚙ Customize</button>
+      </div>
+    </header>
+
+    <!-- Open Tabs Live Search -->
+    <section class="card search-card" id="widgetOpenTabs" aria-label="Search currently open tabs">
+      <div class="search-row">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input
+          id="tabSearchInput"
+          type="search"
+          placeholder="Search currently open tabs by title, URL, or domain... (press /)"
+          autocomplete="off"
+        />
+        <span id="openTabsMatchCount" class="search-meta">—</span>
+      </div>
+      <div id="openTabsResults" class="tabs-results"></div>
+    </section>
+
+    <div class="ws-grid">
+      <!-- Fast Open URLs -->
+      <section class="card" id="widgetFastOpen" aria-label="Fast open URLs">
+        <div class="card-head">
+          <h2>Fast Open URLs</h2>
+          <button id="addFastUrlBtn" class="btn-sm" type="button">+ Add URL</button>
+        </div>
+        <div id="fastOpenGrid" class="speed-dial-grid"></div>
+      </section>
+
+      <!-- Fast Reach Most Used Sites / Tabs -->
+      <section class="card" id="widgetMostUsed" aria-label="Most used sites and tabs">
+        <div class="card-head">
+          <h2>Most Used &amp; Quick Reach</h2>
+          <div class="mini-tabs" role="tablist">
+            <button type="button" class="mini-tab active" data-reach="top">Top Sites</button>
+            <button type="button" class="mini-tab" data-reach="active">Active Tabs</button>
+          </div>
+        </div>
+        <div id="mostUsedList" class="reach-list"></div>
+      </section>
+
+      <!-- Smart Developer Bookmarks -->
+      <section class="card span-2" id="widgetBookmarks" aria-label="Smart developer bookmarks">
+        <div class="card-head">
+          <h2>Smart Developer Bookmarks</h2>
+          <input
+            id="bookmarkSearchInput"
+            class="compact-input"
+            type="search"
+            placeholder="Filter browser bookmarks..."
+            autocomplete="off"
+          />
+        </div>
+        <div id="bookmarkFilters" class="filter-pills" role="tablist"></div>
+        <div id="bookmarksList" class="bookmarks-grid"></div>
+      </section>
+
+      <!-- Quick Notes & Snippets -->
+      <section class="card span-2" id="widgetNotes" aria-label="Quick notes and snippets">
+        <div class="card-head">
+          <h2>Quick Notes &amp; Snippets</h2>
+          <div class="mini-tabs" role="tablist">
+            <button type="button" class="mini-tab active" data-note-tab="notes">Scratchpad</button>
+            <button type="button" class="mini-tab" data-note-tab="snippets">Snippets</button>
+          </div>
+        </div>
+
+        <div id="notesPanel" class="notes-panel">
+          <textarea
+            id="quickNoteArea"
+            rows="6"
+            placeholder="Write quick dev notes, TODOs, commands, or links here. Auto-saved locally..."
+          ></textarea>
+          <div class="notes-footer">
+            <span id="noteSavedAt" class="muted-small">Auto-saved locally</span>
+            <div class="inline-actions">
+              <button id="copyNoteBtn" class="btn-sm" type="button">Copy</button>
+              <button id="clearNoteBtn" class="btn-sm danger" type="button">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="snippetsPanel" class="snippets-panel" hidden>
+          <div class="snippets-toolbar">
+            <input
+              id="snippetSearchInput"
+              class="compact-input"
+              type="search"
+              placeholder="Search snippets..."
+            />
+            <button id="addSnippetBtn" class="btn-sm primary" type="button">+ New Snippet</button>
+          </div>
+          <div id="snippetsList" class="snippets-list"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Customize Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="customizeDrawer" class="drawer" aria-label="Customize new tab page" hidden>
+    <div class="drawer-head">
+      <h2>Customize New Tab</h2>
+      <button id="closeDrawerBtn" class="btn-sm" type="button">✕</button>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Background Theme</h3>
+      <div id="bgPresets" class="bg-presets"></div>
+      <div class="custom-color-row">
+        <label for="customBgColor">Custom Color</label>
+        <input id="customBgColor" type="color" value="#10121e" />
+        <button id="applyCustomBgBtn" class="btn-sm" type="button">Apply</button>
+      </div>
+      <label class="toggle-row">
+        <span>Subtle dot-grid texture</span>
+        <input id="gridToggle" type="checkbox" checked />
+      </label>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Visible Widgets</h3>
+      <div id="widgetToggles" class="toggles-list"></div>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Shortcuts</h3>
+      <p class="muted-small">Press <kbd>/</kbd> or <kbd>Ctrl+K</kbd> anytime to jump to Open Tabs Search.</p>
+      <a href="analytics.html" class="btn primary full-width">↗ Open Analytics Dashboard</a>
+    </div>
+  </aside>
+
+  <!-- Fast Open URL Modal -->
+  <dialog id="fastUrlDialog" class="modal">
+    <form id="fastUrlForm" method="dialog" class="modal-form">
+      <h3 id="fastUrlModalTitle">Add Fast Open URL</h3>
+      <input type="hidden" id="fastUrlId" />
+      <label>
+        Label
+        <input id="fastUrlLabel" type="text" maxlength="32" required placeholder="GitHub" />
+      </label>
+      <label>
+        URL
+        <input id="fastUrlValue" type="url" required placeholder="https://github.com" />
+      </label>
+      <label>
+        Accent Color
+        <input id="fastUrlColor" type="color" value="#7c73ff" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" id="cancelFastUrlBtn">Cancel</button>
+        <button type="submit" class="btn-sm primary">Save Shortcut</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Snippet Modal -->
+  <dialog id="snippetDialog" class="modal">
+    <form id="snippetForm" method="dialog" class="modal-form">
+      <h3 id="snippetModalTitle">New Snippet</h3>
+      <input type="hidden" id="snippetId" />
+      <label>
+        Title
+        <input id="snippetTitle" type="text" maxlength="60" required placeholder="Git undo last commit" />
+      </label>
+      <label>
+        Tag / Language
+        <input id="snippetTag" type="text" maxlength="20" placeholder="bash" />
+      </label>
+      <label>
+        Code / Text
+        <textarea id="snippetCode" rows="6" required placeholder="git reset --soft HEAD~1"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" id="cancelSnippetBtn">Cancel</button>
+        <button type="submit" class="btn-sm primary">Save Snippet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="newtab.js"></script>
+</body>
+</html>

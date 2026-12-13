@@ -1,0 +1,80 @@
+# Tab Counter v2
+
+A lightweight Manifest V3 Chrome/Edge extension that tracks open tabs, monitors session peaks, provides a full analytics dashboard, and transforms your New Tab page into a customizable developer workspace.
+
+## What's New in v2.0.0
+
+- **Redesigned Popup UI/UX**
+  - Clean token-based CSS with **System / Dark / Light** theme switcher
+  - Live **warning threshold** banner & progress bar inside the popup (matches the toolbar badge)
+  - Quick preset chips (`Off`, `15`, `25`, `50`) with inline save confirmation
+  - **7-day proportional bar chart** for session start day peaks
+  - Window totals (`This window` + total open windows) & session duration tracking
+  - Persistent **Undo Clear** stored in `chrome.storage.local`
+  - One-click buttons to open **Analytics Dashboard** and **New Tab Workspace**
+
+- **Analytics Dashboard (`analytics.html`)**
+  - KPI cards: Open Tabs Now, Open Windows, Session Peak, All-Time Peak, Avg Session Peak
+  - **14-day Daily Peak Trend** interactive bar chart
+  - **Top Open Domains** breakdown with percentage bars
+  - **Open Windows** list with pinned counts, active tab preview, and **Focus** button
+  - Full **Session History** table (up to 30 sessions) with relative peak bars
+  - **Export JSON** and **Export CSV**
+
+- **Developer New Tab Workspace (`newtab.html`)**
+  - **Colored & Custom Backgrounds**: 8 curated dark/light gradient themes, custom hex color picker, and optional subtle dot-grid texture
+  - **Live Open Tabs Search**: Filter all currently open tabs by title, URL, or domain (`/` or `Ctrl+K`), click to switch/focus, or close tabs inline
+  - **Fast Open URLs**: Assignable speed-dial shortcuts (add, edit, delete, custom accent color)
+  - **Most Used & Quick Reach**: Switch between browser **Top Sites** and prioritized **Active / Pinned / Audio** open tabs
+  - **Smart Developer Bookmarks**: Reads your browser bookmarks and auto-categorizes them into *Repos & Git*, *Docs & Ref*, *Local & Dev*, *Tools & Design*, and *Other* with live search
+  - **Quick Notes & Snippets**: Auto-saving local scratchpad plus CRUD code snippets with tags and one-click copy
+  - **Customize Drawer**: Toggle any widget on/off and customize appearance anytime
+
+## Permissions
+
+| Permission | Why it's needed |
+| --- | --- |
+| `storage` | Saves session history, settings, undo backup, notes, snippets, fast-open URLs, and theme preferences locally. |
+| `tabs` | Reads open tab counts, domains, titles, URLs, and lets you focus or close tabs from search and analytics. |
+| `bookmarks` | Displays and smartly categorizes your existing browser bookmarks on the New Tab page. |
+| `topSites` | Shows your most visited sites in the Quick Reach widget. |
+
+All data stays **100% local** in your browser — no tracking, no external servers, no CDN requests.
+
+## Installation (Load Unpacked)
+
+1. Clone or download this repository:
+   ```bash
+   git clone https://github.com/JadaanDev/Tab-Counter.git
+   ```
+2. Open Chrome or Edge and navigate to:
+   - Chrome: `chrome://extensions`
+   - Edge: `edge://extensions`
+3. Enable **Developer mode** (top right).
+4. Click **Load unpacked** and select the repository folder.
+5. Pin **Tab Counter** to your toolbar!
+
+## Running Tests
+
+Requires Node.js 18+:
+
+```bash
+node --test tests/background.test.js
+```
+
+## Project Structure
+
+```text
+├── manifest.json          # MV3 manifest (v2.0.0)
+├── background.js          # Service worker: serialized tab queue, badge, undo, messages
+├── popup.html / .css / .js        # Toolbar popup UI
+├── analytics.html / .css / .js    # Full-page analytics dashboard
+├── newtab.html / .css / .js       # Customizable developer New Tab workspace
+├── icons/                 # Extension icons (16, 32, 48, 128)
+└── tests/
+    └── background.test.js # Node test suite for service worker logic
+```
+
+## License
+
+MIT — feel free to customize and fork.
