@@ -1,7 +1,6 @@
 const STORAGE_KEY = "tabCounterHistory";
 const SETTINGS_KEY = "tabCounterSettings";
 const UNDO_KEY = "tabCounterUndo";
-const THEME_ORDER = ["system", "dark", "light"];
 
 const $ = id => document.getElementById(id);
 let latestSnapshot = { history: [], tabs: [] };
@@ -57,11 +56,16 @@ function showStatus(msg) {
   }
 }
 
+function getEffectiveTheme(theme = "system") {
+  if (theme === "light" || theme === "dark") return theme;
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
 function applyTheme(theme = "system") {
-  document.documentElement.dataset.theme = theme;
-  const labels = { system: "◐", dark: "☾", light: "☀" };
-  $("themeBtn").textContent = labels[theme] || "◐";
-  $("themeBtn").title = `Theme: ${theme} (click to switch)`;
+  const effective = getEffectiveTheme(theme);
+  document.documentElement.dataset.theme = effective;
+  $("themeBtn").textContent = effective === "dark" ? "☀ Light" : "☾ Dark";
+  $("themeBtn").title = effective === "dark" ? "Switch to Light mode" : "Switch to Dark mode";
 }
 
 function renderDailyChart(history) {
@@ -359,8 +363,8 @@ $("exportCsvBtn").addEventListener("click", () => {
 });
 
 $("themeBtn").addEventListener("click", async () => {
-  const current = document.documentElement.dataset.theme || "system";
-  const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+  const effective = getEffectiveTheme(document.documentElement.dataset.theme);
+  const next = effective === "dark" ? "light" : "dark";
   await chrome.runtime.sendMessage({ type: "setTheme", theme: next });
   applyTheme(next);
 });

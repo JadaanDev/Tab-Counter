@@ -109,18 +109,19 @@ body {
   border-radius: 999px;
 }
 
-.icon-btn {
-  width: 28px;
+.theme-toggle-btn {
   height: 28px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-sm);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
   cursor: pointer;
-  font-size: 14px;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 /* Hero Live Section */
@@ -260,9 +261,9 @@ body {
 /* Quick Nav */
 .quick-nav {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 12px 16px 4px;
+  padding: 12px 16px 0;
 }
 
 .nav-btn {
@@ -284,6 +285,73 @@ body {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* Current Tab Fast Pin Bar */
+.fast-pin-bar {
+  margin: 8px 16px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fast-pin-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.active-tab-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.fast-pin-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.fast-pin-title {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fast-pin-domain {
+  font-size: 10.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pin-btn {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.pin-btn.is-saved {
+  border-color: var(--success);
+  color: var(--success);
+  background: rgba(79, 209, 165, 0.12);
 }
 
 /* Sections */

@@ -15,7 +15,7 @@
         <span class="version-pill">v2</span>
       </div>
       <div class="header-actions">
-        <button id="themeBtn" class="icon-btn" type="button" title="Toggle theme (System / Dark / Light)" aria-label="Toggle theme">◐</button>
+        <button id="themeBtn" class="theme-toggle-btn" type="button" title="Switch light or dark theme" aria-label="Switch theme">☀ Light</button>
       </div>
     </header>
 
@@ -51,14 +51,25 @@
       </div>
     </section>
 
-    <nav class="quick-nav" aria-label="Open full pages">
-      <button id="openAnalyticsBtn" class="nav-btn primary" type="button">
-        <span aria-hidden="true">↗</span> Analytics Dashboard
+    <nav class="quick-nav" aria-label="Fast actions">
+      <button id="newTabBtn" class="nav-btn primary" type="button">
+        <span aria-hidden="true">+</span> New Tab
       </button>
-      <button id="openNewTabBtn" class="nav-btn" type="button">
-        <span aria-hidden="true">⌘</span> New Tab Page
+      <button id="openAnalyticsBtn" class="nav-btn" type="button">
+        <span aria-hidden="true">↗</span> Analytics
       </button>
     </nav>
+
+    <section class="fast-pin-bar" id="fastPinBar" aria-label="Add current tab to Fast Open URLs">
+      <div class="fast-pin-info">
+        <img id="activeTabIcon" class="active-tab-icon" alt="" width="16" height="16" hidden />
+        <div class="fast-pin-text">
+          <div id="activeTabTitle" class="fast-pin-title">Current tab</div>
+          <div id="activeTabDomain" class="fast-pin-domain">—</div>
+        </div>
+      </div>
+      <button id="pinFastUrlBtn" class="pin-btn" type="button">★ Fast Open</button>
+    </section>
 
     <section class="trend-section" aria-label="Recent daily peaks">
       <div class="section-head">

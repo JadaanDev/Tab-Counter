@@ -281,15 +281,19 @@ textarea:focus {
 .tabs-results {
   margin-top: 10px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
-  max-height: 220px;
+  max-height: 230px;
   overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
 }
 
 .tab-item {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   padding: 8px 10px;
   border-radius: 9px;
   background: var(--surface-2);
@@ -339,6 +343,7 @@ textarea:focus {
   white-space: nowrap;
 }
 
+.tab-pin,
 .tab-close {
   border: none;
   background: transparent;
@@ -347,6 +352,13 @@ textarea:focus {
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.tab-pin:hover,
+.tab-pin.is-pinned {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .tab-close:hover {
@@ -467,15 +479,19 @@ textarea:focus {
 /* Most used list */
 .reach-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 7px;
   max-height: 250px;
   overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
 }
 
 .reach-item {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   padding: 8px 10px;
   border-radius: 9px;
   background: var(--surface-2);
@@ -825,4 +841,23 @@ kbd {
 
 [hidden] {
   display: none !important;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
 }

@@ -57,6 +57,7 @@ const BG_PRESETS = [
 
 const DEFAULT_PREFS = {
   bgId: "obsidian",
+  lastDarkBgId: "obsidian",
   customColor: "",
   showGrid: true,
   widgets: {
@@ -130,6 +131,26 @@ function getDomain(url) {
   }
 }
 
+function safeDecodeUrl(url = "") {
+  try {
+    return decodeURI(url);
+  } catch {
+    return url;
+  }
+}
+
+function isPinnableUrl(url = "") {
+  return /^https?:\/\//i.test(url);
+}
+
+const PIN_COLORS = ["#6e56cf", "#0070f3", "#10b981", "#f48024", "#e11d48", "#0ea5e9", "#8b5cf6"];
+
+function pickColorForDomain(domain) {
+  let hash = 0;
+  for (let i = 0; i < domain.length; i++) hash = (hash * 31 + domain.charCodeAt(i)) | 0;
+  return PIN_COLORS[Math.abs(hash) % PIN_COLORS.length];
+}
+
 function isLightHex(hex) {
   const clean = hex.replace("#", "");
   if (clean.length !== 6) return false;
@@ -151,14 +172,23 @@ function updateClock() {
 
 function applyPrefs() {
   const root = document.documentElement;
+  let contrast = "dark";
   if (prefs.customColor) {
     root.style.setProperty("--bg-css", prefs.customColor);
-    root.dataset.contrast = isLightHex(prefs.customColor) ? "light" : "dark";
+    contrast = isLightHex(prefs.customColor) ? "light" : "dark";
+    root.dataset.contrast = contrast;
     $("customBgColor").value = prefs.customColor;
   } else {
     const preset = BG_PRESETS.find(p => p.id === prefs.bgId) || BG_PRESETS[0];
     root.style.setProperty("--bg-css", preset.css);
-    root.dataset.contrast = preset.contrast;
+    contrast = preset.contrast;
+    root.dataset.contrast = contrast;
+  }
+
+  const themeBtn = $("wsThemeBtn");
+  if (themeBtn) {
+    themeBtn.textContent = contrast === "dark" ? "☀ Light" : "☾ Dark";
+    themeBtn.title = contrast === "dark" ? "Switch to Light background" : "Switch to Dark background";
   }
 
   document.body.classList.toggle("has-grid", Boolean(prefs.showGrid));
@@ -199,6 +229,7 @@ function buildCustomizeControls() {
     btn.style.background = preset.css;
     btn.addEventListener("click", () => {
       prefs.bgId = preset.id;
+      if (preset.contrast === "dark") prefs.lastDarkBgId = preset.id;
       prefs.customColor = "";
       savePrefs();
     });
@@ -287,7 +318,7 @@ function renderOpenTabsSearch() {
     title.textContent = tab.title || "(Untitled tab)";
     const url = document.createElement("div");
     url.className = "tab-url";
-    url.textContent = tab.url || "";
+    url.textContent = safeDecodeUrl(tab.url || "");
     info.append(title, url);
     item.append(info);
 
@@ -301,6 +332,35 @@ function renderOpenTabsSearch() {
       badge.className = "tab-badge";
       badge.textContent = "Audio";
       item.append(badge);
+    }
+
+    if (isPinnableUrl(tab.url)) {
+      const alreadyPinned = fastUrls.some(x => x.url === tab.url);
+      const pinBtn = document.createElement("button");
+      pinBtn.type = "button";
+      pinBtn.className = `tab-pin${alreadyPinned ? " is-pinned" : ""}`;
+      pinBtn.title = alreadyPinned ? "Remove from Fast Open URLs" : "Add to Fast Open URLs";
+      pinBtn.textContent = alreadyPinned ? "★" : "☆";
+      pinBtn.addEventListener("click", async event => {
+        event.stopPropagation();
+        if (alreadyPinned) {
+          fastUrls = fastUrls.filter(x => x.url !== tab.url);
+          showToast("Removed from Fast Open URLs.");
+        } else {
+          const domain = getDomain(tab.url);
+          const rawTitle = (tab.title || domain).trim();
+          const label = rawTitle.length > 28 ? `${rawTitle.slice(0, 27)}…` : rawTitle;
+          fastUrls = [
+            ...fastUrls,
+            { id: `url-${Date.now()}`, label, url: tab.url, color: pickColorForDomain(domain) }
+          ];
+          showToast(`Added "${label}" to Fast Open URLs.`);
+        }
+        await chrome.storage.local.set({ [FAST_URLS_KEY]: fastUrls });
+        renderFastOpen();
+        renderOpenTabsSearch();
+      });
+      item.append(pinBtn);
     }
 
     const closeBtn = document.createElement("button");
@@ -692,6 +752,19 @@ $("tabSearchInput").addEventListener("input", renderOpenTabsSearch);
 $("bookmarkSearchInput").addEventListener("input", renderBookmarks);
 $("snippetSearchInput").addEventListener("input", renderSnippets);
 
+$("wsThemeBtn").addEventListener("click", () => {
+  const isDark = document.documentElement.dataset.contrast !== "light";
+  prefs.customColor = "";
+  if (isDark) {
+    const currentPreset = BG_PRESETS.find(p => p.id === prefs.bgId);
+    if (currentPreset && currentPreset.contrast === "dark") prefs.lastDarkBgId = currentPreset.id;
+    prefs.bgId = "paper";
+  } else {
+    prefs.bgId = prefs.lastDarkBgId || "obsidian";
+  }
+  savePrefs();
+});
+
 $("customizeBtn").addEventListener("click", () => toggleDrawer(true));
 $("closeDrawerBtn").addEventListener("click", () => toggleDrawer(false));
 $("drawerBackdrop").addEventListener("click", () => toggleDrawer(false));
@@ -798,6 +871,25 @@ document.addEventListener("keydown", event => {
   }
   if (event.key === "Escape") {
     toggleDrawer(false);
+  }
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes[FAST_URLS_KEY]) {
+    fastUrls = Array.isArray(changes[FAST_URLS_KEY].newValue)
+      ? changes[FAST_URLS_KEY].newValue
+      : [];
+    renderFastOpen();
+    renderOpenTabsSearch();
+  }
+  if (changes[NEWTAB_PREFS_KEY]?.newValue) {
+    prefs = {
+      ...DEFAULT_PREFS,
+      ...changes[NEWTAB_PREFS_KEY].newValue,
+      widgets: { ...DEFAULT_PREFS.widgets, ...(changes[NEWTAB_PREFS_KEY].newValue.widgets || {}) }
+    };
+    applyPrefs();
   }
 });
 

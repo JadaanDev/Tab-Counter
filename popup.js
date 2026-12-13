@@ -1,10 +1,14 @@
 const STORAGE_KEY = "tabCounterHistory";
 const SETTINGS_KEY = "tabCounterSettings";
 const UNDO_KEY = "tabCounterUndo";
-const THEME_ORDER = ["system", "dark", "light"];
+const FAST_URLS_KEY = "tabCounterFastUrls";
+
+const PIN_COLORS = ["#6e56cf", "#0070f3", "#10b981", "#f48024", "#e11d48", "#0ea5e9", "#8b5cf6"];
 
 let renderVersion = 0;
 let feedbackTimer = null;
+let currentActiveTab = null;
+let currentFastUrls = [];
 const $ = id => document.getElementById(id);
 
 function formatDate(ts) {
@@ -38,11 +42,71 @@ function formatDuration(startTs, endTs) {
   return rem ? `${hrs}h ${rem}m` : `${hrs}h`;
 }
 
+function getEffectiveTheme(theme = "system") {
+  if (theme === "light" || theme === "dark") return theme;
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
 function applyTheme(theme = "system") {
-  document.documentElement.dataset.theme = theme;
-  const labels = { system: "◐", dark: "☾", light: "☀" };
-  $("themeBtn").textContent = labels[theme] || "◐";
-  $("themeBtn").title = `Theme: ${theme} (click to switch)`;
+  const effective = getEffectiveTheme(theme);
+  document.documentElement.dataset.theme = effective;
+  const btn = $("themeBtn");
+  btn.textContent = effective === "dark" ? "☀ Light" : "☾ Dark";
+  btn.title = effective === "dark" ? "Switch to Light mode" : "Switch to Dark mode";
+}
+
+function isPinnableUrl(url = "") {
+  return /^https?:\/\//i.test(url);
+}
+
+function getDomain(url = "") {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "") || url;
+  } catch {
+    return url;
+  }
+}
+
+function pickColorForDomain(domain) {
+  let hash = 0;
+  for (let i = 0; i < domain.length; i++) hash = (hash * 31 + domain.charCodeAt(i)) | 0;
+  return PIN_COLORS[Math.abs(hash) % PIN_COLORS.length];
+}
+
+function renderActiveTabPin(activeTab, fastUrls) {
+  currentActiveTab = activeTab || null;
+  currentFastUrls = Array.isArray(fastUrls) ? fastUrls : [];
+  const icon = $("activeTabIcon");
+  const titleEl = $("activeTabTitle");
+  const domainEl = $("activeTabDomain");
+  const pinBtn = $("pinFastUrlBtn");
+
+  if (!activeTab || !isPinnableUrl(activeTab.url)) {
+    icon.hidden = true;
+    titleEl.textContent = activeTab?.title || "New Tab / Browser Page";
+    domainEl.textContent = "Open a website to pin to Fast Open";
+    pinBtn.disabled = true;
+    pinBtn.classList.remove("is-saved");
+    pinBtn.textContent = "★ Fast Open";
+    return;
+  }
+
+  if (activeTab.favIconUrl) {
+    icon.src = activeTab.favIconUrl;
+    icon.hidden = false;
+  } else {
+    icon.hidden = true;
+  }
+
+  const domain = getDomain(activeTab.url);
+  titleEl.textContent = activeTab.title || domain;
+  domainEl.textContent = domain;
+
+  const exists = currentFastUrls.some(item => item.url === activeTab.url);
+  pinBtn.disabled = false;
+  pinBtn.classList.toggle("is-saved", exists);
+  pinBtn.textContent = exists ? "✓ In Fast Open" : "★ Fast Open";
+  pinBtn.title = exists ? "Click to remove from Fast Open URLs" : "Add this tab to Fast Open URLs";
 }
 
 function showInlineFeedback(text, isError = false) {
@@ -132,10 +196,11 @@ function updateThresholdUI(count, threshold) {
 async function render() {
   const version = ++renderVersion;
   try {
-    const [tabs, windowTabs, data] = await Promise.all([
+    const [tabs, windowTabs, activeTabs, data] = await Promise.all([
       chrome.tabs.query({}),
       chrome.tabs.query({ currentWindow: true }),
-      chrome.storage.local.get([STORAGE_KEY, SETTINGS_KEY, UNDO_KEY])
+      chrome.tabs.query({ active: true, currentWindow: true }),
+      chrome.storage.local.get([STORAGE_KEY, SETTINGS_KEY, UNDO_KEY, FAST_URLS_KEY])
     ]);
     if (version !== renderVersion) return;
 
@@ -147,6 +212,7 @@ async function render() {
     const undoAvailable = Array.isArray(data[UNDO_KEY]) && data[UNDO_KEY].length > 0;
 
     applyTheme(settings.theme || "system");
+    renderActiveTabPin(activeTabs[0], data[FAST_URLS_KEY]);
 
     $("currentCount").textContent = count;
     $("tabWord").textContent = count === 1 ? "tab" : "tabs";
@@ -222,25 +288,57 @@ async function saveThreshold(value) {
   await render();
 }
 
+$("newTabBtn").addEventListener("click", async () => {
+  try {
+    await chrome.tabs.create({});
+    window.close();
+  } catch (error) {
+    $("status").textContent = `Could not create tab: ${error.message}`;
+  }
+});
+
 $("openAnalyticsBtn").addEventListener("click", async () => {
   try {
     await send({ type: "openAnalytics" });
+    window.close();
   } catch (error) {
     $("status").textContent = `Could not open analytics: ${error.message}`;
   }
 });
 
-$("openNewTabBtn").addEventListener("click", async () => {
+$("pinFastUrlBtn").addEventListener("click", async () => {
+  if (!currentActiveTab || !isPinnableUrl(currentActiveTab.url)) return;
   try {
-    await send({ type: "openNewTab" });
+    const exists = currentFastUrls.some(item => item.url === currentActiveTab.url);
+    let nextUrls;
+    if (exists) {
+      nextUrls = currentFastUrls.filter(item => item.url !== currentActiveTab.url);
+      $("status").textContent = "Removed from Fast Open URLs.";
+    } else {
+      const domain = getDomain(currentActiveTab.url);
+      const rawTitle = (currentActiveTab.title || domain).trim();
+      const label = rawTitle.length > 28 ? `${rawTitle.slice(0, 27)}…` : rawTitle;
+      nextUrls = [
+        ...currentFastUrls,
+        {
+          id: `url-${Date.now()}`,
+          label,
+          url: currentActiveTab.url,
+          color: pickColorForDomain(domain)
+        }
+      ];
+      $("status").textContent = `Added "${label}" to Fast Open URLs.`;
+    }
+    await chrome.storage.local.set({ [FAST_URLS_KEY]: nextUrls });
+    renderActiveTabPin(currentActiveTab, nextUrls);
   } catch (error) {
-    $("status").textContent = `Could not open new tab page: ${error.message}`;
+    $("status").textContent = `Could not update Fast Open URLs: ${error.message}`;
   }
 });
 
 $("themeBtn").addEventListener("click", async () => {
-  const current = document.documentElement.dataset.theme || "system";
-  const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+  const effective = getEffectiveTheme(document.documentElement.dataset.theme);
+  const next = effective === "dark" ? "light" : "dark";
   try {
     await send({ type: "setTheme", theme: next });
     applyTheme(next);
@@ -294,7 +392,7 @@ for (const chip of document.querySelectorAll(".chip")) {
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && (changes[STORAGE_KEY] || changes[SETTINGS_KEY] || changes[UNDO_KEY])) {
+  if (area === "local" && (changes[STORAGE_KEY] || changes[SETTINGS_KEY] || changes[UNDO_KEY] || changes[FAST_URLS_KEY])) {
     render();
   }
 });
