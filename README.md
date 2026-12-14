@@ -65,14 +65,30 @@ node --test tests/background.test.js
 ## Project Structure
 
 ```text
-├── manifest.json          # MV3 manifest (v2.0.0)
-├── background.js          # Service worker: serialized tab queue, badge, undo, messages
-├── popup.html / .css / .js        # Toolbar popup UI
-├── analytics.html / .css / .js    # Full-page analytics dashboard
-├── newtab.html / .css / .js       # Customizable developer New Tab workspace
-├── icons/                 # Extension icons (16, 32, 48, 128)
+├── manifest.json                      # MV3 manifest (v2.0.0)
+├── README.md
+├── assets/
+│   └── icons/                         # Extension icons (16, 32, 48, 128)
+├── src/
+│   ├── background/
+│   │   └── index.js                   # Service worker: tab queue, badge, undo, messages
+│   ├── shared/
+│   │   ├── constants.js               # Storage keys, presets, default items
+│   │   ├── format.js                  # Date, time, duration, URL & domain helpers
+│   │   ├── theme.js                   # Dark/Light theme & color contrast helpers
+│   │   └── styles/base.css            # Shared CSS reset & custom scrollbars
+│   └── pages/
+│       ├── popup/
+│       │   ├── popup.html / .css / .js
+│       │   └── styles/                # tokens.css, components.css
+│       ├── analytics/
+│       │   └── analytics.html / .css / .js
+│       └── newtab/
+│           ├── newtab.html / .css / .js
+│           ├── styles/                # layout.css, widgets.css, overlays.css
+│           └── features/              # openTabs, fastOpen, mostUsed, bookmarks, notesSnippets, customize
 └── tests/
-    └── background.test.js # Node test suite for service worker logic
+    └── background.test.js             # Node test suite for service worker logic
 ```
 
 ## License

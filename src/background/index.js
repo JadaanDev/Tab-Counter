@@ -3,6 +3,9 @@ const STORAGE_KEY = "tabCounterHistory";
 const SETTINGS_KEY = "tabCounterSettings";
 const UNDO_KEY = "tabCounterUndo";
 const MAX_HISTORY = 30;
+const ANALYTICS_PAGE = "src/pages/analytics/analytics.html";
+const NEWTAB_PAGE = "src/pages/newtab/newtab.html";
+
 let queue = Promise.resolve();
 
 function enqueue(task) {
@@ -86,12 +89,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   enqueue(async () => {
     if (message.type === "openAnalytics") {
-      await chrome.tabs.create({ url: chrome.runtime.getURL("analytics.html") });
+      await chrome.tabs.create({ url: chrome.runtime.getURL(ANALYTICS_PAGE) });
       return { opened: true };
     }
 
     if (message.type === "openNewTab") {
-      await chrome.tabs.create({ url: chrome.runtime.getURL("newtab.html") });
+      await chrome.tabs.create({ url: chrome.runtime.getURL(NEWTAB_PAGE) });
       return { opened: true };
     }
 

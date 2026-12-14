@@ -35,7 +35,7 @@ function harness() {
       }
     }
   };
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../background.js'), 'utf8'), {
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/background/index.js'), 'utf8'), {
     chrome,
     console,
     Promise,
@@ -122,8 +122,8 @@ test('theme toggle and page openers work properly', async () => {
 
   await h.message({ type: 'openAnalytics' });
   await h.message({ type: 'openNewTab' });
-  assert.equal(h.createdTabs[0].url, 'chrome-extension://test/analytics.html');
-  assert.equal(h.createdTabs[1].url, 'chrome-extension://test/newtab.html');
+  assert.equal(h.createdTabs[0].url, 'chrome-extension://test/src/pages/analytics/analytics.html');
+  assert.equal(h.createdTabs[1].url, 'chrome-extension://test/src/pages/newtab/newtab.html');
 });
 
 test('updates do not create an extra session and history is capped', async () => {

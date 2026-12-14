@@ -1,8 +1,4 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@import url("../../shared/styles/base.css");
 
 :root {
   color-scheme: dark;
@@ -140,12 +136,6 @@ body {
   border-color: var(--danger);
   color: var(--danger);
   background: var(--danger-soft);
-}
-
-.icon-btn {
-  width: 36px;
-  justify-content: center;
-  padding: 0;
 }
 
 .status-bar {
@@ -295,8 +285,9 @@ body {
   white-space: nowrap;
 }
 
-/* Bar list (domains) */
-.bar-list {
+/* Domains & Windows */
+.bar-list,
+.windows-list {
   display: grid;
   gap: 10px;
 }
@@ -339,12 +330,6 @@ body {
   background: var(--accent);
 }
 
-/* Windows list */
-.windows-list {
-  display: grid;
-  gap: 10px;
-}
-
 .window-card {
   display: flex;
   align-items: center;
@@ -373,7 +358,7 @@ body {
   white-space: nowrap;
 }
 
-/* Table */
+/* History table */
 .table-wrap {
   overflow-x: auto;
 }
@@ -436,22 +421,4 @@ tr.is-current td:first-child {
   .main-grid {
     grid-template-columns: 1fr;
   }
-}
-
-[hidden] {
-  display: none !important;
-}
-
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 999px;
 }

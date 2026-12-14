@@ -1,0 +1,148 @@
+/* Customize Drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 20;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 340px;
+  max-width: 92vw;
+  background: var(--card-solid);
+  border-left: 1px solid var(--border);
+  padding: 20px;
+  z-index: 21;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawer-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.drawer-section h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.bg-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.bg-swatch {
+  height: 44px;
+  border-radius: 9px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  position: relative;
+}
+
+.bg-swatch.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.custom-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.custom-color-row label {
+  flex: 1;
+  font-size: 13px;
+}
+
+.custom-color-row input[type="color"] {
+  width: 42px;
+  height: 30px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.toggles-list {
+  display: grid;
+  gap: 8px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+/* Modal */
+.modal {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card-solid);
+  color: var(--text);
+  padding: 20px;
+  width: 400px;
+  max-width: 92vw;
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.modal-form {
+  display: grid;
+  gap: 12px;
+}
+
+.modal-form h3 {
+  margin: 0;
+}
+
+.modal-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: var(--card-solid);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: 13px;
+  z-index: 30;
+}

@@ -1,49 +1,15 @@
-const STORAGE_KEY = "tabCounterHistory";
-const SETTINGS_KEY = "tabCounterSettings";
-const UNDO_KEY = "tabCounterUndo";
+import { STORAGE_KEY, SETTINGS_KEY, UNDO_KEY } from "../../shared/constants.js";
+import {
+  formatDate,
+  formatShortDate,
+  formatTime,
+  formatDuration,
+  getDomain
+} from "../../shared/format.js";
+import { getEffectiveTheme, applyThemeToggle } from "../../shared/theme.js";
 
 const $ = id => document.getElementById(id);
 let latestSnapshot = { history: [], tabs: [] };
-
-function formatDate(ts) {
-  const date = new Date(ts);
-  const now = new Date();
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === now.toDateString()) return "Today";
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
-
-function formatShortDate(ts) {
-  return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function formatTime(ts) {
-  return new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-}
-
-function formatDuration(startTs, endTs) {
-  if (!endTs || endTs <= startTs) return "—";
-  const mins = Math.round((endTs - startTs) / 60000);
-  if (mins < 1) return "<1m";
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
-  return rem ? `${hrs}h ${rem}m` : `${hrs}h`;
-}
-
-function getDomain(url) {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol === "chrome:" || parsed.protocol === "chrome-extension:") {
-      return `${parsed.protocol}//${parsed.hostname || "internal"}`;
-    }
-    return parsed.hostname.replace(/^www\./, "") || parsed.protocol;
-  } catch {
-    return "Other";
-  }
-}
 
 function showStatus(msg) {
   const bar = $("statusBar");
@@ -54,18 +20,6 @@ function showStatus(msg) {
       if (bar.textContent === msg) bar.hidden = true;
     }, 3200);
   }
-}
-
-function getEffectiveTheme(theme = "system") {
-  if (theme === "light" || theme === "dark") return theme;
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-}
-
-function applyTheme(theme = "system") {
-  const effective = getEffectiveTheme(theme);
-  document.documentElement.dataset.theme = effective;
-  $("themeBtn").textContent = effective === "dark" ? "☀ Light" : "☾ Dark";
-  $("themeBtn").title = effective === "dark" ? "Switch to Light mode" : "Switch to Dark mode";
 }
 
 function renderDailyChart(history) {
@@ -97,7 +51,7 @@ function renderDailyChart(history) {
   for (const day of recent) {
     const col = document.createElement("div");
     col.className = `day-col${day.peak === maxPeak ? " is-max" : ""}`;
-    col.title = `${formatDate(day.ts)}: ${day.peak} tabs peak`;
+    col.title = `${formatDate(day.ts, true)}: ${day.peak} tabs peak`;
 
     const val = document.createElement("span");
     val.className = "day-val";
@@ -126,7 +80,7 @@ function renderDomains(tabs) {
   const counts = new Map();
 
   for (const tab of tabs) {
-    const domain = getDomain(tab.url || "");
+    const domain = getDomain(tab.url || "", true);
     counts.set(domain, (counts.get(domain) || 0) + 1);
   }
 
@@ -249,9 +203,9 @@ function renderHistoryTable(history) {
     if (i === 0) tr.className = "is-current";
 
     const cells = [
-      `${formatDate(entry.sessionStart)}${i === 0 ? " (Current)" : ""}`,
+      `${formatDate(entry.sessionStart, true)}${i === 0 ? " (Current)" : ""}`,
       formatTime(entry.sessionStart),
-      formatDuration(entry.sessionStart, entry.lastUpdated),
+      formatDuration(entry.sessionStart, entry.lastUpdated, "—"),
       entry.windowCount || 1,
       entry.currentCount ?? 0,
       entry.peakCount ?? 0
@@ -290,7 +244,7 @@ async function render() {
   const undoAvailable = Array.isArray(data[UNDO_KEY]) && data[UNDO_KEY].length > 0;
   latestSnapshot = { history, tabs };
 
-  applyTheme(settings.theme || "system");
+  applyThemeToggle(settings.theme || "system", $("themeBtn"));
 
   const windowCount = new Set(tabs.map(t => t.windowId)).size || 1;
   const pinnedCount = tabs.filter(t => t.pinned).length;
@@ -342,9 +296,7 @@ $("exportJsonBtn").addEventListener("click", () => {
 });
 
 $("exportCsvBtn").addEventListener("click", () => {
-  const rows = [
-    ["sessionStart", "lastUpdated", "windowCount", "currentCount", "peakCount"].join(",")
-  ];
+  const rows = [["sessionStart", "lastUpdated", "windowCount", "currentCount", "peakCount"].join(",")];
   for (const h of latestSnapshot.history) {
     rows.push([
       new Date(h.sessionStart).toISOString(),
@@ -366,7 +318,7 @@ $("themeBtn").addEventListener("click", async () => {
   const effective = getEffectiveTheme(document.documentElement.dataset.theme);
   const next = effective === "dark" ? "light" : "dark";
   await chrome.runtime.sendMessage({ type: "setTheme", theme: next });
-  applyTheme(next);
+  applyThemeToggle(next, $("themeBtn"));
 });
 
 $("clearBtn").addEventListener("click", async () => {
