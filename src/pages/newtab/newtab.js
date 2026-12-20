@@ -53,16 +53,22 @@ const openTabs = createOpenTabsFeature({
   showToast
 });
 
+const customize = createCustomizeFeature({
+  showToast,
+  onPrefsChange: () => fastOpen?.render()
+});
+
 const fastOpen = createFastOpenFeature({
   getFastUrls: () => fastUrls,
   setFastUrls,
+  getPrefs: () => customize.getPrefs(),
+  updatePrefs: patch => customize.updatePrefs(patch),
   showToast
 });
 
 const mostUsed = createMostUsedFeature({ getTabs: () => allTabs });
 const bookmarks = createBookmarksFeature();
 const notesSnippets = createNotesSnippetsFeature({ showToast });
-const customize = createCustomizeFeature({ showToast });
 
 async function refreshTabsAndStats() {
   const [tabs, data] = await Promise.all([

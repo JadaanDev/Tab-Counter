@@ -1,50 +1,137 @@
-import { getDomain } from "../../../shared/format.js";
+import { getDomain, getChromeFaviconUrl, safeDecodeUrl } from "../../../shared/format.js";
 
 const $ = id => document.getElementById(id);
 
-export function createFastOpenFeature({ getFastUrls, setFastUrls, showToast }) {
+export function createFastOpenFeature({
+  getFastUrls,
+  setFastUrls,
+  getPrefs,
+  updatePrefs,
+  showToast
+}) {
   function openModal(item = null) {
     $("fastUrlModalTitle").textContent = item ? "Edit Fast Open URL" : "Add Fast Open URL";
     $("fastUrlId").value = item?.id || "";
     $("fastUrlLabel").value = item?.label || "";
     $("fastUrlValue").value = item?.url || "";
+    $("fastUrlIcon").value = item?.favIconUrl || "";
     $("fastUrlColor").value = item?.color || "#7c73ff";
     $("fastUrlDialog").showModal();
   }
 
+  function buildIconNode(item) {
+    const iconWrap = document.createElement("div");
+    iconWrap.className = "fo-icon";
+    iconWrap.style.setProperty("--fo-accent-color", item.color || "#6e56cf");
+
+    const fallback = document.createElement("span");
+    fallback.className = "fo-fallback";
+    fallback.style.background = item.color || "#6e56cf";
+    fallback.textContent = (item.label || "?").charAt(0).toUpperCase();
+    iconWrap.append(fallback);
+
+    const customSrc = (item.favIconUrl || "").trim();
+    const chromeSrc = getChromeFaviconUrl(item.url, 64);
+    const primarySrc = customSrc || chromeSrc;
+
+    if (primarySrc) {
+      const img = document.createElement("img");
+      img.className = "fo-favicon";
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      let triedFallback = !customSrc;
+
+      img.addEventListener("load", () => {
+        if (img.naturalWidth > 0) {
+          iconWrap.classList.add("has-favicon");
+        }
+      });
+
+      img.addEventListener("error", () => {
+        if (!triedFallback && chromeSrc && img.src !== chromeSrc) {
+          triedFallback = true;
+          img.src = chromeSrc;
+        } else {
+          img.remove();
+          iconWrap.classList.remove("has-favicon");
+        }
+      });
+
+      img.src = primarySrc;
+      iconWrap.append(img);
+    }
+
+    return iconWrap;
+  }
+
   function render() {
     const fastUrls = getFastUrls();
+    const prefs = getPrefs();
+    const view = ["icon", "card", "list"].includes(prefs.fastOpenView) ? prefs.fastOpenView : "icon";
+    const q = ($("fastUrlSearchInput")?.value || "").trim().toLowerCase();
+
+    const widget = $("widgetFastOpen");
+    if (widget) widget.dataset.foView = view;
+
+    for (const btn of document.querySelectorAll("[data-fo-view-btn]")) {
+      const active = btn.dataset.foViewBtn === view;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    }
+
+    const filtered = q
+      ? fastUrls.filter(item =>
+          `${item.label || ""} ${item.url || ""} ${getDomain(item.url)}`.toLowerCase().includes(q)
+        )
+      : fastUrls;
+
+    const countEl = $("fastOpenCount");
+    if (countEl) {
+      countEl.textContent = q
+        ? `${filtered.length} / ${fastUrls.length}`
+        : fastUrls.length
+          ? `${fastUrls.length}`
+          : "";
+    }
+
     const grid = $("fastOpenGrid");
     grid.replaceChildren();
 
-    if (!fastUrls.length) {
+    if (!filtered.length) {
       const empty = document.createElement("div");
       empty.className = "empty-msg";
-      empty.textContent = "No shortcuts yet. Click + Add URL to pin your favorites.";
+      empty.textContent = q
+        ? "No Fast Open URLs match your search."
+        : "No shortcuts yet. Click + Add URL to pin your favorites.";
       grid.append(empty);
       return;
     }
 
-    for (const item of fastUrls) {
+    for (const item of filtered) {
       const tile = document.createElement("a");
-      tile.className = "dial-tile";
+      tile.className = "fo-item dial-tile";
       tile.href = item.url;
+      tile.title = item.url;
+      tile.dataset.foId = item.id;
 
-      const dot = document.createElement("div");
-      dot.className = "dial-dot";
-      dot.style.background = item.color || "#6e56cf";
-      dot.textContent = (item.label || "?").charAt(0).toUpperCase();
+      const iconWrap = buildIconNode(item);
 
-      const label = document.createElement("div");
-      label.className = "dial-label";
-      label.textContent = item.label;
+      const content = document.createElement("div");
+      content.className = "fo-content";
 
-      const domain = document.createElement("div");
-      domain.className = "dial-domain";
-      domain.textContent = getDomain(item.url);
+      const title = document.createElement("div");
+      title.className = "fo-title dial-label";
+      title.textContent = item.label;
+
+      const urlEl = document.createElement("div");
+      urlEl.className = "fo-url dial-domain";
+      urlEl.textContent = view === "list" ? safeDecodeUrl(item.url) : getDomain(item.url);
+
+      content.append(title, urlEl);
 
       const actions = document.createElement("div");
-      actions.className = "dial-actions";
+      actions.className = "fo-actions dial-actions";
 
       const editBtn = document.createElement("button");
       editBtn.type = "button";
@@ -69,10 +156,24 @@ export function createFastOpenFeature({ getFastUrls, setFastUrls, showToast }) {
       });
 
       actions.append(editBtn, delBtn);
-      tile.append(dot, label, domain, actions);
+      tile.append(iconWrap, content, actions);
       grid.append(tile);
     }
   }
+
+  $("fastUrlSearchInput")?.addEventListener("input", render);
+
+  for (const btn of document.querySelectorAll("[data-fo-view-btn]")) {
+    btn.addEventListener("click", async () => {
+      await updatePrefs({ fastOpenView: btn.dataset.foViewBtn });
+      render();
+    });
+  }
+
+  $("toggleFastOpenWidthBtn")?.addEventListener("click", async () => {
+    const prefs = getPrefs();
+    await updatePrefs({ fastOpenFullWidth: !prefs.fastOpenFullWidth });
+  });
 
   $("addFastUrlBtn").addEventListener("click", () => openModal());
   $("cancelFastUrlBtn").addEventListener("click", () => $("fastUrlDialog").close());
@@ -84,6 +185,7 @@ export function createFastOpenFeature({ getFastUrls, setFastUrls, showToast }) {
       id,
       label: $("fastUrlLabel").value.trim(),
       url: $("fastUrlValue").value.trim(),
+      favIconUrl: $("fastUrlIcon").value.trim(),
       color: $("fastUrlColor").value
     };
     const existingIdx = list.findIndex(x => x.id === id);

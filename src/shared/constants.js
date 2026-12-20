@@ -67,11 +67,20 @@ export const BG_PRESETS = [
   }
 ];
 
+export const DEFAULT_POPUP_SECTIONS = {
+  trend: false,
+  sessions: false,
+  threshold: false
+};
+
 export const DEFAULT_NEWTAB_PREFS = {
   bgId: "obsidian",
   lastDarkBgId: "obsidian",
   customColor: "",
   showGrid: true,
+  fastOpenFullWidth: true,
+  fastOpenView: "icon",
+  fastOpenCustomCss: "",
   widgets: {
     stats: true,
     openTabs: true,
@@ -81,6 +90,44 @@ export const DEFAULT_NEWTAB_PREFS = {
     notes: true
   }
 };
+
+export const FAST_OPEN_CSS_PRESETS = [
+  {
+    id: "default",
+    name: "Default",
+    css: ""
+  },
+  {
+    id: "glass-dock",
+    name: "Glass Dock",
+    css: `#widgetFastOpen {
+  --fo-icon-size: 60px;
+  --fo-icon-img-size: 38px;
+  --fo-icon-radius: 16px;
+  --fo-tile-radius: 16px;
+  --fo-tile-bg: rgba(255, 255, 255, 0.05);
+  --fo-tile-bg-hover: rgba(159, 150, 255, 0.14);
+}
+#widgetFastOpen .fo-item:hover {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+}`
+  },
+  {
+    id: "minimal-float",
+    name: "Minimal",
+    css: `#widgetFastOpen {
+  --fo-tile-bg: transparent;
+  --fo-tile-border: transparent;
+  --fo-icon-size: 56px;
+  --fo-icon-img-size: 36px;
+  --fo-icon-radius: 50%;
+}
+#widgetFastOpen .fo-item:hover {
+  background: var(--surface-2);
+}`
+  }
+];
 
 export const WIDGET_LABELS = {
   stats: "Live Tab Counter Pills",

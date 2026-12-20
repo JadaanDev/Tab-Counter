@@ -120,6 +120,14 @@ test('theme toggle and page openers work properly', async () => {
   assert.equal(h.data.tabCounterSettings.theme, 'light');
   assert.ok((await h.message({ type: 'setTheme', theme: 'neon' })).error);
 
+  const secs = await h.message({
+    type: 'setPopupSections',
+    popupSections: { trend: true, sessions: false, threshold: true }
+  });
+  assert.deepEqual({ ...secs.popupSections }, { trend: true, sessions: false, threshold: true });
+  assert.deepEqual({ ...h.data.tabCounterSettings.popupSections }, { trend: true, sessions: false, threshold: true });
+  assert.ok((await h.message({ type: 'setPopupSections', popupSections: null })).error);
+
   await h.message({ type: 'openAnalytics' });
   await h.message({ type: 'openNewTab' });
   assert.equal(h.createdTabs[0].url, 'chrome-extension://test/src/pages/analytics/analytics.html');

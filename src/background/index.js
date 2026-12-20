@@ -80,6 +80,7 @@ const SUPPORTED_MESSAGES = new Set([
   "undoClear",
   "setThreshold",
   "setTheme",
+  "setPopupSections",
   "openAnalytics",
   "openNewTab"
 ]);
@@ -142,6 +143,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const nextSettings = { ...(data[SETTINGS_KEY] || {}), theme };
       await chrome.storage.local.set({ [SETTINGS_KEY]: nextSettings });
       return { theme };
+    }
+
+    if (message.type === "setPopupSections") {
+      const incoming = message.popupSections;
+      if (!incoming || typeof incoming !== "object") {
+        throw new Error("Invalid popup sections");
+      }
+      const popupSections = {
+        trend: Boolean(incoming.trend),
+        sessions: Boolean(incoming.sessions),
+        threshold: Boolean(incoming.threshold)
+      };
+      const nextSettings = { ...(data[SETTINGS_KEY] || {}), popupSections };
+      await chrome.storage.local.set({ [SETTINGS_KEY]: nextSettings });
+      return { popupSections };
     }
 
     return {};

@@ -2,7 +2,8 @@ import {
   STORAGE_KEY,
   SETTINGS_KEY,
   UNDO_KEY,
-  FAST_URLS_KEY
+  FAST_URLS_KEY,
+  DEFAULT_POPUP_SECTIONS
 } from "../../shared/constants.js";
 import {
   formatDate,
@@ -20,7 +21,20 @@ let renderVersion = 0;
 let feedbackTimer = null;
 let currentActiveTab = null;
 let currentFastUrls = [];
+let currentPopupSections = { ...DEFAULT_POPUP_SECTIONS };
 const $ = id => document.getElementById(id);
+
+function applyPopupSections(sections) {
+  currentPopupSections = { ...DEFAULT_POPUP_SECTIONS, ...(sections || {}) };
+  $("trendSection").hidden = !currentPopupSections.trend;
+  $("historySectionWrap").hidden = !currentPopupSections.sessions;
+  $("settingsForm").hidden = !currentPopupSections.threshold;
+  $("sessionFooterActions").hidden = !currentPopupSections.sessions;
+
+  $("toggleTrend").checked = currentPopupSections.trend;
+  $("toggleSessions").checked = currentPopupSections.sessions;
+  $("toggleThreshold").checked = currentPopupSections.threshold;
+}
 
 function showInlineFeedback(text, isError = false) {
   clearTimeout(feedbackTimer);
@@ -201,6 +215,7 @@ async function render() {
     const undoAvailable = Array.isArray(data[UNDO_KEY]) && data[UNDO_KEY].length > 0;
 
     applyThemeToggle(settings.theme || "system", $("themeBtn"));
+    applyPopupSections(settings.popupSections);
     renderActiveTabPin(activeTabs[0], data[FAST_URLS_KEY]);
 
     $("currentCount").textContent = count;
@@ -270,7 +285,13 @@ $("pinFastUrlBtn").addEventListener("click", async () => {
       const label = truncateLabel(currentActiveTab.title || domain);
       nextUrls = [
         ...currentFastUrls,
-        { id: `url-${Date.now()}`, label, url: currentActiveTab.url, color: pickColorForDomain(domain) }
+        {
+          id: `url-${Date.now()}`,
+          label,
+          url: currentActiveTab.url,
+          color: pickColorForDomain(domain),
+          favIconUrl: currentActiveTab.favIconUrl || ""
+        }
       ];
       $("status").textContent = `Added "${label}" to Fast Open URLs.`;
     }
@@ -280,6 +301,32 @@ $("pinFastUrlBtn").addEventListener("click", async () => {
     $("status").textContent = `Could not update Fast Open URLs: ${error.message}`;
   }
 });
+
+$("popupPrefsBtn").addEventListener("click", () => {
+  const panel = $("popupPrefsPanel");
+  const willOpen = panel.hidden;
+  panel.hidden = !willOpen;
+  $("popupPrefsBtn").setAttribute("aria-expanded", String(willOpen));
+  $("popupPrefsBtn").classList.toggle("is-active", willOpen);
+});
+
+async function handlePopupSectionChange() {
+  const next = {
+    trend: $("toggleTrend").checked,
+    sessions: $("toggleSessions").checked,
+    threshold: $("toggleThreshold").checked
+  };
+  applyPopupSections(next);
+  try {
+    await send({ type: "setPopupSections", popupSections: next });
+  } catch (error) {
+    $("status").textContent = `Could not save popup sections: ${error.message}`;
+  }
+}
+
+for (const id of ["toggleTrend", "toggleSessions", "toggleThreshold"]) {
+  $(id).addEventListener("change", handlePopupSectionChange);
+}
 
 $("themeBtn").addEventListener("click", async () => {
   const effective = getEffectiveTheme(document.documentElement.dataset.theme);

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Tab Counter",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Counts open tabs, tracks session analytics, and powers a customizable developer new tab workspace.",
-  "permissions": ["storage", "tabs", "bookmarks", "topSites"],
+  "permissions": ["storage", "tabs", "bookmarks", "topSites", "favicon"],
   "background": {
     "service_worker": "src/background/index.js"
   },

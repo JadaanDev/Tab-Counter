@@ -12,12 +12,29 @@
       <div class="brand">
         <img class="brand-icon" src="/assets/icons/icon32.png" alt="" width="18" height="18" />
         <span class="header-title">TAB COUNTER</span>
-        <span class="version-pill">v2</span>
+        <span class="version-pill">v2.1</span>
       </div>
       <div class="header-actions">
+        <button id="popupPrefsBtn" class="icon-toggle-btn" type="button" title="Toggle popup sections" aria-label="Toggle popup sections" aria-expanded="false">⚙</button>
         <button id="themeBtn" class="theme-toggle-btn" type="button" title="Switch light or dark theme" aria-label="Switch theme">☀ Light</button>
       </div>
     </header>
+
+    <section class="popup-prefs" id="popupPrefsPanel" aria-label="Popup sections" hidden>
+      <div class="popup-prefs-title">POPUP SECTIONS</div>
+      <label class="pref-toggle">
+        <span>7-Day Peak Trend</span>
+        <input type="checkbox" id="toggleTrend" />
+      </label>
+      <label class="pref-toggle">
+        <span>Browser Sessions</span>
+        <input type="checkbox" id="toggleSessions" />
+      </label>
+      <label class="pref-toggle">
+        <span>Warning Threshold</span>
+        <input type="checkbox" id="toggleThreshold" />
+      </label>
+    </section>
 
     <section class="live-section" id="liveSection" aria-label="Current tab counts">
       <div class="count-wrapper">
@@ -71,7 +88,7 @@
       <button id="pinFastUrlBtn" class="pin-btn" type="button">★ Fast Open</button>
     </section>
 
-    <section class="trend-section" aria-label="Recent daily peaks">
+    <section class="trend-section" id="trendSection" aria-label="Recent daily peaks" hidden>
       <div class="section-head">
         <h2>7-DAY PEAK TREND</h2>
         <span class="section-hint" id="weekPeakHint"></span>
@@ -79,7 +96,7 @@
       <div id="trend" class="trend-chart"></div>
     </section>
 
-    <section class="history-section-wrap" aria-label="Browser session history">
+    <section class="history-section-wrap" id="historySectionWrap" aria-label="Browser session history" hidden>
       <div class="section-head">
         <h2>BROWSER SESSIONS</h2>
         <span class="info-hint" title="A new session starts each time your browser opens.">?</span>
@@ -89,7 +106,7 @@
       </div>
     </section>
 
-    <form id="settingsForm" class="settings">
+    <form id="settingsForm" class="settings" hidden>
       <div class="settings-top">
         <label for="threshold">Warning threshold <span>(0 = off)</span></label>
         <span class="inline-feedback" id="saveFeedback" role="status" aria-live="polite"></span>
@@ -106,9 +123,11 @@
       </div>
     </form>
 
-    <footer class="footer">
-      <button class="clear-btn danger-ghost" id="clearBtn" type="button">Clear past sessions</button>
-      <button class="clear-btn undo-btn" id="undoBtn" type="button" hidden>Undo clear</button>
+    <footer class="footer" id="popupFooter">
+      <div class="footer-actions" id="sessionFooterActions" hidden>
+        <button class="clear-btn danger-ghost" id="clearBtn" type="button">Clear past sessions</button>
+        <button class="clear-btn undo-btn" id="undoBtn" type="button" hidden>Undo clear</button>
+      </div>
       <div id="status" role="status" aria-live="polite"></div>
     </footer>
   </main>

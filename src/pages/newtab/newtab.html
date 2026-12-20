@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>New Tab — Tab Counter Workspace</title>
   <link rel="stylesheet" href="newtab.css" />
+  <style id="fastOpenSdkStyle"></style>
 </head>
 <body class="has-grid">
   <div class="workspace">
@@ -54,12 +55,30 @@
 
     <div class="ws-grid">
       <!-- Fast Open URLs -->
-      <section class="card" id="widgetFastOpen" aria-label="Fast open URLs">
-        <div class="card-head">
-          <h2>Fast Open URLs</h2>
-          <button id="addFastUrlBtn" class="btn-sm" type="button">+ Add URL</button>
+      <section class="card span-2" id="widgetFastOpen" data-fo-view="icon" aria-label="Fast open URLs">
+        <div class="card-head fo-header">
+          <div class="fo-header-left">
+            <h2>Fast Open URLs</h2>
+            <span id="fastOpenCount" class="search-meta"></span>
+          </div>
+          <div class="fo-toolbar">
+            <input
+              id="fastUrlSearchInput"
+              class="compact-input fo-search"
+              type="search"
+              placeholder="Search Fast Open URLs..."
+              autocomplete="off"
+            />
+            <div class="mini-tabs" role="tablist" aria-label="Fast Open view mode">
+              <button type="button" class="mini-tab active" data-fo-view-btn="icon" title="Icon view">Icons</button>
+              <button type="button" class="mini-tab" data-fo-view-btn="card" title="Card view">Cards</button>
+              <button type="button" class="mini-tab" data-fo-view-btn="list" title="List view">List</button>
+            </div>
+            <button id="toggleFastOpenWidthBtn" class="btn-sm" type="button" title="Toggle full width">⇔</button>
+            <button id="addFastUrlBtn" class="btn-sm primary" type="button">+ Add URL</button>
+          </div>
         </div>
-        <div id="fastOpenGrid" class="speed-dial-grid"></div>
+        <div id="fastOpenGrid" class="fo-grid speed-dial-grid"></div>
       </section>
 
       <!-- Fast Reach Most Used Sites / Tabs -->
@@ -159,6 +178,45 @@
     </div>
 
     <div class="drawer-section">
+      <h3>Fast Open Layout &amp; CSS SDK</h3>
+      <label class="toggle-row">
+        <span>Full-width Fast Open URLs</span>
+        <input id="fastOpenFullWidthToggle" type="checkbox" checked />
+      </label>
+      <div class="sdk-presets" id="fastOpenCssPresets"></div>
+      <label class="sdk-css-label">
+        <span>Custom SDK CSS</span>
+        <textarea
+          id="fastOpenCustomCss"
+          rows="7"
+          spellcheck="false"
+          placeholder="#widgetFastOpen {&#10;  --fo-icon-size: 56px;&#10;  --fo-tile-radius: 14px;&#10;}"
+        ></textarea>
+      </label>
+      <div class="inline-actions sdk-actions">
+        <button id="applyFastOpenCssBtn" class="btn-sm primary" type="button">Apply CSS</button>
+        <button id="resetFastOpenCssBtn" class="btn-sm" type="button">Reset</button>
+      </div>
+      <details class="sdk-reference">
+        <summary>CSS SDK Tokens &amp; Selectors</summary>
+        <pre><code>Tokens on #widgetFastOpen:
+--fo-gap, --fo-tile-min-width,
+--fo-tile-bg, --fo-tile-bg-hover,
+--fo-tile-border, --fo-tile-radius,
+--fo-tile-padding, --fo-icon-size,
+--fo-icon-img-size, --fo-icon-radius,
+--fo-title-size, --fo-title-weight,
+--fo-title-color, --fo-url-color,
+--fo-url-hover-bg
+
+Selectors:
+#widgetFastOpen[data-fo-view="icon|card|list"]
+.fo-grid, .fo-item, .fo-icon, .fo-favicon,
+.fo-fallback, .fo-title, .fo-url, .fo-actions</code></pre>
+      </details>
+    </div>
+
+    <div class="drawer-section">
       <h3>Shortcuts</h3>
       <p class="muted-small">Press <kbd>/</kbd> or <kbd>Ctrl+K</kbd> anytime to jump to Open Tabs Search.</p>
       <a href="/src/pages/analytics/analytics.html" class="btn primary full-width">↗ Open Analytics Dashboard</a>
@@ -177,6 +235,10 @@
       <label>
         URL
         <input id="fastUrlValue" type="url" required placeholder="https://github.com" />
+      </label>
+      <label>
+        Custom Icon URL (optional — auto-loads site favicon if blank)
+        <input id="fastUrlIcon" type="url" placeholder="https://example.com/icon.png" />
       </label>
       <label>
         Accent Color

@@ -29,7 +29,7 @@
 
 /* Current Tab Fast Pin Bar */
 .fast-pin-bar {
-  margin: 8px 16px 0;
+  margin: 8px 16px 12px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -354,11 +354,21 @@ button:disabled {
 
 .footer {
   display: flex;
+  flex-direction: column;
   gap: 8px;
-  flex-wrap: wrap;
   padding: 10px 16px 12px;
   border-top: 1px solid var(--border);
   background: var(--bg);
+}
+
+.footer:not(:has(.footer-actions:not([hidden]))):not(:has(#status:not(:empty))) {
+  display: none;
+}
+
+.footer-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
 }
 
 .clear-btn {

@@ -75,3 +75,18 @@ export function truncateLabel(title, maxLen = 28) {
   const clean = (title || "").trim();
   return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
 }
+
+export function getChromeFaviconUrl(url = "", size = 64) {
+  if (!isPinnableUrl(url)) return "";
+  try {
+    if (typeof chrome !== "undefined" && chrome.runtime?.getURL) {
+      const favUrl = new URL(chrome.runtime.getURL("/_favicon/"));
+      favUrl.searchParams.set("pageUrl", url);
+      favUrl.searchParams.set("size", String(size));
+      return favUrl.toString();
+    }
+  } catch {
+    // ignore outside extension context
+  }
+  return "";
+}

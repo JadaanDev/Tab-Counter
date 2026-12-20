@@ -112,59 +112,232 @@
   background: var(--danger-soft);
 }
 
-/* Fast open speed dial */
-.speed-dial-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+/* Fast open speed dial & CSS SDK */
+#widgetFastOpen {
+  --fo-gap: 12px;
+  --fo-tile-min-width: 112px;
+  --fo-tile-bg: var(--surface-2);
+  --fo-tile-bg-hover: var(--surface-2);
+  --fo-tile-border: var(--border);
+  --fo-tile-radius: 12px;
+  --fo-tile-padding: 14px 10px 12px;
+  --fo-icon-size: 56px;
+  --fo-icon-img-size: 36px;
+  --fo-icon-radius: 14px;
+  --fo-title-size: 13px;
+  --fo-title-weight: 650;
+  --fo-title-color: var(--text);
+  --fo-url-color: var(--muted);
+  --fo-url-hover-bg: var(--card-solid);
+}
+
+.fo-header {
   gap: 10px;
 }
 
-.dial-tile {
+.fo-header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.fo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fo-search {
+  width: 200px;
+}
+
+.fo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--fo-tile-min-width), 1fr));
+  gap: var(--fo-gap);
+}
+
+.fo-item {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text);
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  padding: var(--fo-tile-padding);
+  border-radius: var(--fo-tile-radius);
+  background: var(--fo-tile-bg);
+  border: 1px solid var(--fo-tile-border);
+  color: var(--fo-title-color);
   text-decoration: none;
-  transition: border-color 140ms ease, transform 140ms ease;
+  min-width: 0;
+  transition: border-color 140ms ease, transform 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
 
-.dial-tile:hover {
+.fo-item:hover {
+  background: var(--fo-tile-bg-hover);
   border-color: var(--accent);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
-.dial-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+.fo-icon {
+  position: relative;
+  width: var(--fo-icon-size);
+  height: var(--fo-icon-size);
+  border-radius: var(--fo-icon-radius);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+:root[data-contrast="light"] .fo-icon {
+  background: rgba(20, 24, 50, 0.05);
+}
+
+.fo-fallback {
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
   color: #fff;
   font-weight: 750;
-  font-size: 13px;
+  font-size: calc(var(--fo-icon-size) * 0.44);
 }
 
-.dial-label {
-  font-weight: 650;
-  font-size: 13px;
+.fo-icon.has-favicon .fo-fallback {
+  display: none;
+}
+
+.fo-favicon {
+  width: var(--fo-icon-img-size);
+  height: var(--fo-icon-img-size);
+  object-fit: contain;
+  border-radius: 6px;
+  display: none;
+}
+
+.fo-icon.has-favicon .fo-favicon {
+  display: block;
+}
+
+.fo-content {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fo-title {
+  font-weight: var(--fo-title-weight);
+  font-size: var(--fo-title-size);
+  color: var(--fo-title-color);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dial-domain {
+.fo-url {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--fo-url-color);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Icon View (default): big icon + title, URL revealed on hover */
+#widgetFastOpen[data-fo-view="icon"] .fo-url {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translate(-50%, 6px);
+  max-width: calc(100% - 12px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fo-url-hover-bg);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 10.5px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+#widgetFastOpen[data-fo-view="icon"] .fo-item:hover .fo-url,
+#widgetFastOpen[data-fo-view="icon"] .fo-item:focus-visible .fo-url {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Card View */
+#widgetFastOpen[data-fo-view="card"] {
+  --fo-tile-min-width: 170px;
+  --fo-icon-size: 36px;
+  --fo-icon-img-size: 24px;
+  --fo-icon-radius: 10px;
+  --fo-tile-padding: 12px;
+}
+
+#widgetFastOpen[data-fo-view="card"] .fo-item {
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+}
+
+/* List View */
+#widgetFastOpen[data-fo-view="list"] {
+  --fo-gap: 6px;
+  --fo-icon-size: 28px;
+  --fo-icon-img-size: 20px;
+  --fo-icon-radius: 7px;
+  --fo-tile-padding: 8px 12px;
+  --fo-tile-radius: 9px;
+}
+
+#widgetFastOpen[data-fo-view="list"] .fo-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#widgetFastOpen[data-fo-view="list"] .fo-item {
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+  gap: 11px;
+}
+
+#widgetFastOpen[data-fo-view="list"] .fo-item:hover {
+  transform: none;
+}
+
+#widgetFastOpen[data-fo-view="list"] .fo-content {
+  flex: 1;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 10px;
+}
+
+#widgetFastOpen[data-fo-view="list"] .fo-title {
+  flex-shrink: 0;
+  max-width: 45%;
+}
+
+#widgetFastOpen[data-fo-view="list"] .fo-url {
+  flex: 1;
+}
+
+#widgetFastOpen[data-fo-view="list"] .fo-actions {
+  position: static;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.fo-actions,
 .dial-actions {
   position: absolute;
   top: 6px;
@@ -172,11 +345,12 @@
   display: flex;
   gap: 2px;
   opacity: 0;
+  z-index: 5;
   transition: opacity 120ms ease;
 }
 
-.dial-tile:hover .dial-actions,
-.dial-tile:focus-within .dial-actions {
+.fo-item:hover .fo-actions,
+.fo-item:focus-within .fo-actions {
   opacity: 1;
 }
 

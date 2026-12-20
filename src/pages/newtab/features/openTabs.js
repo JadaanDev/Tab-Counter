@@ -89,7 +89,13 @@ export function createOpenTabsFeature({ getTabs, getFastUrls, setFastUrls, showT
             const label = truncateLabel(tab.title || domain);
             await setFastUrls([
               ...fastUrls,
-              { id: `url-${Date.now()}`, label, url: tab.url, color: pickColorForDomain(domain) }
+              {
+                id: `url-${Date.now()}`,
+                label,
+                url: tab.url,
+                color: pickColorForDomain(domain),
+                favIconUrl: tab.favIconUrl || ""
+              }
             ]);
             showToast(`Added "${label}" to Fast Open URLs.`);
           }

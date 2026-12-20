@@ -1,6 +1,7 @@
 import {
   BG_PRESETS,
   DEFAULT_NEWTAB_PREFS,
+  FAST_OPEN_CSS_PRESETS,
   NEWTAB_PREFS_KEY,
   WIDGET_LABELS
 } from "../../../shared/constants.js";
@@ -17,7 +18,7 @@ const WIDGET_MAP = {
   notes: "widgetNotes"
 };
 
-export function createCustomizeFeature({ showToast }) {
+export function createCustomizeFeature({ showToast, onPrefsChange }) {
   let prefs = structuredClone(DEFAULT_NEWTAB_PREFS);
 
   function apply() {
@@ -48,14 +49,44 @@ export function createCustomizeFeature({ showToast }) {
       $(elementId).hidden = !prefs.widgets[key];
     }
 
+    // Fast Open full-width layout & companion row balance
+    const fullWidth = Boolean(prefs.fastOpenFullWidth);
+    $("widgetFastOpen").classList.toggle("span-2", fullWidth);
+    $("widgetMostUsed").classList.toggle("span-2", fullWidth);
+    if ($("fastOpenFullWidthToggle")) {
+      $("fastOpenFullWidthToggle").checked = fullWidth;
+    }
+    const widthBtn = $("toggleFastOpenWidthBtn");
+    if (widthBtn) {
+      widthBtn.classList.toggle("primary", fullWidth);
+      widthBtn.title = fullWidth ? "Switch Fast Open to half width" : "Expand Fast Open to full width";
+    }
+
+    // Fast Open SDK Custom CSS injection
+    const sdkStyle = $("fastOpenSdkStyle");
+    if (sdkStyle) {
+      sdkStyle.textContent = prefs.fastOpenCustomCss || "";
+    }
+    const cssArea = $("fastOpenCustomCss");
+    if (cssArea && document.activeElement !== cssArea) {
+      cssArea.value = prefs.fastOpenCustomCss || "";
+    }
+
     for (const swatch of document.querySelectorAll(".bg-swatch")) {
       swatch.classList.toggle("active", !prefs.customColor && swatch.dataset.bg === prefs.bgId);
     }
+
+    if (onPrefsChange) onPrefsChange(prefs);
   }
 
   async function save() {
     await chrome.storage.local.set({ [NEWTAB_PREFS_KEY]: prefs });
     apply();
+  }
+
+  async function updatePrefs(patch) {
+    prefs = { ...prefs, ...patch };
+    await save();
   }
 
   function buildControls() {
@@ -93,6 +124,24 @@ export function createCustomizeFeature({ showToast }) {
       });
       row.append(span, input);
       toggles.append(row);
+    }
+
+    const sdkPresets = $("fastOpenCssPresets");
+    if (sdkPresets) {
+      sdkPresets.replaceChildren();
+      for (const preset of FAST_OPEN_CSS_PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-sm";
+        btn.textContent = preset.name;
+        btn.addEventListener("click", async () => {
+          prefs.fastOpenCustomCss = preset.css;
+          if ($("fastOpenCustomCss")) $("fastOpenCustomCss").value = preset.css;
+          await save();
+          showToast(`Applied "${preset.name}" Fast Open style.`);
+        });
+        sdkPresets.append(btn);
+      }
     }
   }
 
@@ -141,5 +190,28 @@ export function createCustomizeFeature({ showToast }) {
     save();
   });
 
-  return { hydrate, toggleDrawer };
+  $("fastOpenFullWidthToggle")?.addEventListener("change", () => {
+    prefs.fastOpenFullWidth = $("fastOpenFullWidthToggle").checked;
+    save();
+  });
+
+  $("applyFastOpenCssBtn")?.addEventListener("click", async () => {
+    prefs.fastOpenCustomCss = $("fastOpenCustomCss").value;
+    await save();
+    showToast("Fast Open CSS applied.");
+  });
+
+  $("resetFastOpenCssBtn")?.addEventListener("click", async () => {
+    prefs.fastOpenCustomCss = "";
+    $("fastOpenCustomCss").value = "";
+    await save();
+    showToast("Fast Open CSS reset.");
+  });
+
+  return {
+    hydrate,
+    toggleDrawer,
+    getPrefs: () => prefs,
+    updatePrefs
+  };
 }

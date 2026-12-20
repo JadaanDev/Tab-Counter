@@ -1,6 +1,17 @@
-# Tab Counter v2
+# Tab Counter v2.1
 
 A lightweight Manifest V3 Chrome/Edge extension that tracks open tabs, monitors session peaks, provides a full analytics dashboard, and transforms your New Tab page into a customizable developer workspace.
+
+## What's New in v2.1.0
+
+- **Fast Open URLs Overhaul**
+  - **Full-Width Mode**: Spans the full workspace width by default (toggleable from the card header or Customize Drawer)
+  - **Automatic Favicons**: Loads site favicons via Chrome's local MV3 `_favicon` API (plus saved tab favicons or optional custom icon URL) with colored letter fallback
+  - **3 View Modes**: Switch between **Icon View** (default: large icon + title, URL revealed on hover), **Card View**, and **List View**
+  - **Live Search**: Instant search box inside Fast Open URLs filtering by title, domain, or URL
+  - **Fast Open CSS SDK**: Full styling freedom via `--fo-*` CSS custom properties, stable `.fo-*` / `[data-fo-view]` selectors, built-in presets, and a live Custom CSS editor in the Customize Drawer
+- **Cleaner Default Popup**
+  - **7-Day Peak Trend**, **Browser Sessions**, and **Warning Threshold** are now toggled **off by default** for a compact, distraction-free popup — toggle any of them back on anytime via the `⚙` button in the popup header
 
 ## What's New in v2.0.0
 
@@ -38,6 +49,7 @@ A lightweight Manifest V3 Chrome/Edge extension that tracks open tabs, monitors 
 | `tabs` | Reads open tab counts, domains, titles, URLs, and lets you focus or close tabs from search and analytics. |
 | `bookmarks` | Displays and smartly categorizes your existing browser bookmarks on the New Tab page. |
 | `topSites` | Shows your most visited sites in the Quick Reach widget. |
+| `favicon` | Loads local cached favicons for your saved Fast Open URLs via Chrome's MV3 `_favicon` endpoint. |
 
 All data stays **100% local** in your browser — no tracking, no external servers, no CDN requests.
 
@@ -65,7 +77,7 @@ node --test tests/background.test.js
 ## Project Structure
 
 ```text
-├── manifest.json                      # MV3 manifest (v2.0.0)
+├── manifest.json                      # MV3 manifest (v2.1.0)
 ├── README.md
 ├── assets/
 │   └── icons/                         # Extension icons (16, 32, 48, 128)
