@@ -1,9 +1,10 @@
-export function getEffectiveTheme(theme = "system") {
-  if (theme === "light" || theme === "dark") return theme;
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+import { SETTINGS_KEY } from "./constants.js";
+
+export function getEffectiveTheme(theme = "dark") {
+  return theme === "light" ? "light" : "dark";
 }
 
-export function applyThemeToggle(theme = "system", buttonEl) {
+export function applyThemeToggle(theme = "dark", buttonEl) {
   const effective = getEffectiveTheme(theme);
   document.documentElement.dataset.theme = effective;
   if (buttonEl) {
@@ -11,6 +12,19 @@ export function applyThemeToggle(theme = "system", buttonEl) {
     buttonEl.title = effective === "dark" ? "Switch to Light mode" : "Switch to Dark mode";
   }
   return effective;
+}
+
+export async function saveSettingsPatch(patch) {
+  const data = await chrome.storage.local.get([SETTINGS_KEY]);
+  const next = { ...(data[SETTINGS_KEY] || {}), ...patch };
+  await chrome.storage.local.set({ [SETTINGS_KEY]: next });
+  return next;
+}
+
+export async function saveThemeSetting(theme) {
+  const safeTheme = getEffectiveTheme(theme);
+  await saveSettingsPatch({ theme: safeTheme });
+  return safeTheme;
 }
 
 export function isLightHex(hex = "") {

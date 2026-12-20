@@ -15,7 +15,11 @@ import {
   pickColorForDomain,
   truncateLabel
 } from "../../shared/format.js";
-import { getEffectiveTheme, applyThemeToggle } from "../../shared/theme.js";
+import {
+  applyThemeToggle,
+  saveSettingsPatch,
+  saveThemeSetting
+} from "../../shared/theme.js";
 
 let renderVersion = 0;
 let feedbackTimer = null;
@@ -23,6 +27,15 @@ let currentActiveTab = null;
 let currentFastUrls = [];
 let currentPopupSections = { ...DEFAULT_POPUP_SECTIONS };
 const $ = id => document.getElementById(id);
+
+function syncThemeButtons(theme) {
+  const effective = applyThemeToggle(theme);
+  for (const btn of document.querySelectorAll("[data-theme-choice]")) {
+    const active = btn.dataset.themeChoice === effective;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  }
+}
 
 function applyPopupSections(sections) {
   currentPopupSections = { ...DEFAULT_POPUP_SECTIONS, ...(sections || {}) };
@@ -214,7 +227,7 @@ async function render() {
     const threshold = Number(settings.warningThreshold) || 0;
     const undoAvailable = Array.isArray(data[UNDO_KEY]) && data[UNDO_KEY].length > 0;
 
-    applyThemeToggle(settings.theme || "system", $("themeBtn"));
+    syncThemeButtons(settings.theme || "dark");
     applyPopupSections(settings.popupSections);
     renderActiveTabPin(activeTabs[0], data[FAST_URLS_KEY]);
 
@@ -265,7 +278,7 @@ $("newTabBtn").addEventListener("click", async () => {
 
 $("openAnalyticsBtn").addEventListener("click", async () => {
   try {
-    await send({ type: "openAnalytics" });
+    await chrome.tabs.create({ url: chrome.runtime.getURL("src/pages/analytics/analytics.html") });
     window.close();
   } catch (error) {
     $("status").textContent = `Could not open analytics: ${error.message}`;
@@ -318,7 +331,7 @@ async function handlePopupSectionChange() {
   };
   applyPopupSections(next);
   try {
-    await send({ type: "setPopupSections", popupSections: next });
+    await saveSettingsPatch({ popupSections: next });
   } catch (error) {
     $("status").textContent = `Could not save popup sections: ${error.message}`;
   }
@@ -328,16 +341,17 @@ for (const id of ["toggleTrend", "toggleSessions", "toggleThreshold"]) {
   $(id).addEventListener("change", handlePopupSectionChange);
 }
 
-$("themeBtn").addEventListener("click", async () => {
-  const effective = getEffectiveTheme(document.documentElement.dataset.theme);
-  const next = effective === "dark" ? "light" : "dark";
-  try {
-    await send({ type: "setTheme", theme: next });
-    applyThemeToggle(next, $("themeBtn"));
-  } catch (error) {
-    $("status").textContent = `Could not switch theme: ${error.message}`;
-  }
-});
+for (const btn of document.querySelectorAll("[data-theme-choice]")) {
+  btn.addEventListener("click", async () => {
+    const next = btn.dataset.themeChoice;
+    try {
+      const saved = await saveThemeSetting(next);
+      syncThemeButtons(saved);
+    } catch (error) {
+      $("status").textContent = `Could not switch theme: ${error.message}`;
+    }
+  });
+}
 
 $("clearBtn").addEventListener("click", async () => {
   try {

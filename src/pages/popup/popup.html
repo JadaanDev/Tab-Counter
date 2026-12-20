@@ -15,12 +15,20 @@
         <span class="version-pill">v2.1</span>
       </div>
       <div class="header-actions">
-        <button id="popupPrefsBtn" class="icon-toggle-btn" type="button" title="Toggle popup sections" aria-label="Toggle popup sections" aria-expanded="false">⚙</button>
-        <button id="themeBtn" class="theme-toggle-btn" type="button" title="Switch light or dark theme" aria-label="Switch theme">☀ Light</button>
+        <button id="popupPrefsBtn" class="icon-toggle-btn" type="button" title="Popup settings" aria-label="Popup settings" aria-expanded="false">⚙</button>
       </div>
     </header>
 
-    <section class="popup-prefs" id="popupPrefsPanel" aria-label="Popup sections" hidden>
+    <section class="popup-prefs" id="popupPrefsPanel" aria-label="Popup settings" hidden>
+      <div class="popup-prefs-title">APPEARANCE</div>
+      <div class="pref-toggle">
+        <span>Theme</span>
+        <div class="theme-segmented" role="group" aria-label="Theme mode">
+          <button type="button" class="theme-seg-btn active" data-theme-choice="dark">☾ Dark</button>
+          <button type="button" class="theme-seg-btn" data-theme-choice="light">☀ Light</button>
+        </div>
+      </div>
+
       <div class="popup-prefs-title">POPUP SECTIONS</div>
       <label class="pref-toggle">
         <span>7-Day Peak Trend</span>

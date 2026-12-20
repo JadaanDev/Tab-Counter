@@ -6,7 +6,7 @@ import {
   formatDuration,
   getDomain
 } from "../../shared/format.js";
-import { getEffectiveTheme, applyThemeToggle } from "../../shared/theme.js";
+import { getEffectiveTheme, applyThemeToggle, saveThemeSetting } from "../../shared/theme.js";
 
 const $ = id => document.getElementById(id);
 let latestSnapshot = { history: [], tabs: [] };
@@ -244,7 +244,7 @@ async function render() {
   const undoAvailable = Array.isArray(data[UNDO_KEY]) && data[UNDO_KEY].length > 0;
   latestSnapshot = { history, tabs };
 
-  applyThemeToggle(settings.theme || "system", $("themeBtn"));
+  applyThemeToggle(settings.theme || "dark", $("themeBtn"));
 
   const windowCount = new Set(tabs.map(t => t.windowId)).size || 1;
   const pinnedCount = tabs.filter(t => t.pinned).length;
@@ -317,8 +317,12 @@ $("exportCsvBtn").addEventListener("click", () => {
 $("themeBtn").addEventListener("click", async () => {
   const effective = getEffectiveTheme(document.documentElement.dataset.theme);
   const next = effective === "dark" ? "light" : "dark";
-  await chrome.runtime.sendMessage({ type: "setTheme", theme: next });
-  applyThemeToggle(next, $("themeBtn"));
+  try {
+    const saved = await saveThemeSetting(next);
+    applyThemeToggle(saved, $("themeBtn"));
+  } catch (error) {
+    showStatus(`Could not switch theme: ${error.message}`);
+  }
 });
 
 $("clearBtn").addEventListener("click", async () => {
