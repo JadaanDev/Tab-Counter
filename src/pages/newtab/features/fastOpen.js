@@ -1,10 +1,11 @@
-import { getDomain, getChromeFaviconUrl, safeDecodeUrl } from "../../../shared/format.js";
+import { getDomain, getFaviconCandidates, safeDecodeUrl } from "../../../shared/format.js";
 
 const $ = id => document.getElementById(id);
 
 export function createFastOpenFeature({
   getFastUrls,
   setFastUrls,
+  getTabs,
   getPrefs,
   updatePrefs,
   showToast
@@ -19,6 +20,16 @@ export function createFastOpenFeature({
     $("fastUrlDialog").showModal();
   }
 
+  function findLiveTabFavicon(url) {
+    const tabs = getTabs ? getTabs() : [];
+    if (!tabs.length) return "";
+    const exact = tabs.find(t => t.url === url && t.favIconUrl);
+    if (exact) return exact.favIconUrl;
+    const domain = getDomain(url);
+    const sameDomain = tabs.find(t => t.favIconUrl && getDomain(t.url) === domain);
+    return sameDomain?.favIconUrl || "";
+  }
+
   function buildIconNode(item) {
     const iconWrap = document.createElement("div");
     iconWrap.className = "fo-icon";
@@ -30,35 +41,43 @@ export function createFastOpenFeature({
     fallback.textContent = (item.label || "?").charAt(0).toUpperCase();
     iconWrap.append(fallback);
 
-    const customSrc = (item.favIconUrl || "").trim();
-    const chromeSrc = getChromeFaviconUrl(item.url, 64);
-    const primarySrc = customSrc || chromeSrc;
+    const candidates = getFaviconCandidates(
+      item.url,
+      item.favIconUrl,
+      findLiveTabFavicon(item.url)
+    );
 
-    if (primarySrc) {
+    if (candidates.length) {
       const img = document.createElement("img");
       img.className = "fo-favicon";
       img.alt = "";
-      img.loading = "lazy";
       img.decoding = "async";
-      let triedFallback = !customSrc;
+      img.referrerPolicy = "no-referrer";
+      let idx = 0;
 
-      img.addEventListener("load", () => {
-        if (img.naturalWidth > 0) {
-          iconWrap.classList.add("has-favicon");
-        }
-      });
-
-      img.addEventListener("error", () => {
-        if (!triedFallback && chromeSrc && img.src !== chromeSrc) {
-          triedFallback = true;
-          img.src = chromeSrc;
+      const tryNext = () => {
+        idx += 1;
+        if (idx < candidates.length) {
+          img.src = candidates[idx];
         } else {
           img.remove();
           iconWrap.classList.remove("has-favicon");
         }
+      };
+
+      img.addEventListener("load", () => {
+        if (img.naturalWidth > 0) {
+          iconWrap.classList.add("has-favicon");
+        } else {
+          tryNext();
+        }
       });
 
-      img.src = primarySrc;
+      img.addEventListener("error", tryNext);
+      img.src = candidates[0];
+      if (img.complete && img.naturalWidth > 0) {
+        iconWrap.classList.add("has-favicon");
+      }
       iconWrap.append(img);
     }
 

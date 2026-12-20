@@ -61,6 +61,7 @@ const customize = createCustomizeFeature({
 const fastOpen = createFastOpenFeature({
   getFastUrls: () => fastUrls,
   setFastUrls,
+  getTabs: () => allTabs,
   getPrefs: () => customize.getPrefs(),
   updatePrefs: patch => customize.updatePrefs(patch),
   showToast

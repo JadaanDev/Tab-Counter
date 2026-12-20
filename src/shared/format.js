@@ -76,6 +76,21 @@ export function truncateLabel(title, maxLen = 28) {
   return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
 }
 
+export function isPrivateHostname(hostname = "") {
+  const h = hostname.toLowerCase();
+  return (
+    !h ||
+    h === "localhost" ||
+    h.endsWith(".local") ||
+    h.endsWith(".localhost") ||
+    /^127\./.test(h) ||
+    /^10\./.test(h) ||
+    /^192\.168\./.test(h) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(h) ||
+    h === "::1"
+  );
+}
+
 export function getChromeFaviconUrl(url = "", size = 64) {
   if (!isPinnableUrl(url)) return "";
   try {
@@ -89,4 +104,31 @@ export function getChromeFaviconUrl(url = "", size = 64) {
     // ignore outside extension context
   }
   return "";
+}
+
+export function getFaviconCandidates(url = "", savedFavIconUrl = "", liveTabFavIconUrl = "") {
+  const list = [];
+  const pushUnique = src => {
+    const clean = (src || "").trim();
+    if (clean && !list.includes(clean)) list.push(clean);
+  };
+
+  pushUnique(savedFavIconUrl);
+  pushUnique(liveTabFavIconUrl);
+
+  if (isPinnableUrl(url)) {
+    try {
+      const parsed = new URL(url);
+      const isPrivate = isPrivateHostname(parsed.hostname);
+      if (!isPrivate) {
+        pushUnique(`https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(parsed.origin)}`);
+      }
+      pushUnique(getChromeFaviconUrl(url, 64));
+      pushUnique(`${parsed.origin}/favicon.ico`);
+    } catch {
+      pushUnique(getChromeFaviconUrl(url, 64));
+    }
+  }
+
+  return list;
 }
